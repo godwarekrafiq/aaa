@@ -1,0 +1,4349 @@
+
+---@diagnostic disable: undefined-global
+-- WorldCharacter function has to be tested
+-- Item visuals need to be fixed
+-- Body Chams ( SHOULD BE FIXED WITH WORLDCHAR FIX )
+-- Inventory Viewer slots are fucked ( need decrypt function )
+
+getgenv().omenvip = false
+local font_path = "Omen/Fonts/proggyclean.ttf"
+local json_path = "Omen/Fonts/proggyclean.json"
+do --// Init
+    if not game:IsLoaded() then
+        game.Loaded:Wait();
+    end
+
+    if getgenv().omenvip then
+        return game.Players.LocalPlayer:Kick(" 톌Error 톌 - Double execution attempted.");
+    end
+
+    getgenv().omenvip = true;
+end;
+
+do --// Obfuscated check
+    if not LPH_OBFUSCATED then
+        LPH_JIT = function(...) return ... end
+        LPH_JIT_MAX = function(...) return ... end
+        LPH_NO_VIRTUALIZE = function(...) return ... end
+        LPH_NO_UPVALUES = function(f) return(function(...) return f(...) end) end
+        LPH_ENCSTR = function(...) return ... end
+        LPH_ENCNUM = function(...) return ... end
+        LPH_CRASH = function() return print(debug.traceback()) end
+
+        if not require or not request or not cloneref then
+            return game.Players.LocalPlayer:Kick(" 톌Error 톌 - Unsupported executor.");
+        end
+
+        if not gethui then 
+            gethui = function() return cloneref(game.Players.LocalPlayer.CoreGui) end; 
+        end
+        
+    end;
+end;
+
+--// TOUCH = BLACK \\--
+local Services = setmetatable({}, {
+    __index = function(_, Index) 
+        return cloneref(game:GetService(Index)) 
+    end
+})
+
+local vars = {
+    plrs        = Services.Players,
+    uis         = Services.UserInputService,
+    rs          = Services.RunService,
+    hs          = Services.HttpService,
+    lighting    = Services.Lighting,
+    rstorage    = Services.ReplicatedStorage,
+    tservice    = Services.TweenService,
+    Chat        = Services.Chat,
+    rfirst      = Services.ReplicatedFirst,
+    collection  = Services.CollectionService,
+    gethui      = gethui() and gethui(),
+    tserv       = Services.TextService
+}
+local mouse_location = LPH_NO_VIRTUALIZE(function()
+    return vars.uis:GetMouseLocation()
+end)
+local plr       = vars.plrs.LocalPlayer;
+local Mouse     = plr:GetMouse();
+local Camera    = workspace.CurrentCamera;
+local pscripts  = plr:FindFirstChildOfClass("PlayerScripts");
+local is_key_down = vars.uis.IsKeyDown;
+local func_vars = {
+    --// Color Functions
+    c3      = Color3.fromRGB,
+    cNew3   = Color3.new,
+    cLerp3	= Color3.new(0, 0, 0).Lerp,
+    cRGB3   = Color3.fromRGB,
+    cSequenceNew = ColorSequence.new,
+    --// Vector Functions
+    nVec3   = Vector3.new,
+    nVec2   = Vector2.new,
+    --// Instance Functions
+    iNew    = Instance.new,
+    --// UDim Functions
+    uNew2           = UDim2.new,
+    uFromOffset2    = UDim2.fromOffset,
+    --// Game Functions
+    getChildren 	= game.GetChildren,
+    findFirstChild  = game.FindFirstChild,
+    getDescendants  = game.GetDescendants,
+    isA             = game.IsA,
+    isDescendantOf  = game.IsDescendantOf,
+    raycast         = workspace.Raycast,
+    --// Camera Functions
+    worldToViewportPoint = Camera.WorldToViewportPoint,
+    --// Math Functions \\--
+    clamp   = math.clamp,
+    abs     = math.abs,
+    max     = math.max,
+    floor   = math.floor,
+    sqrt    = math.sqrt,
+    deg     = math.deg,
+    atan2   = math.atan2,
+    huge    = math.huge,
+    rad     = math.rad,
+    ceil    = math.ceil,
+    sin     = math.sin,
+    cos     = math.cos,
+    --// Table Functions
+    clear   = table.clear,
+    insert  = table.insert,
+    find    = table.find,
+    concat  = table.concat,
+    remove  = table.remove,
+    --// String Functons
+    gsub    = string.gsub,
+    format  = string.format,
+    --// Other
+    studMeter   = 0.28,
+    studFeet    = 0.92,
+    studInch    = 0.92 * 12,
+    studMile    = 0.92 / 5280,
+    keycode     = Enum.KeyCode,
+};
+
+do --// Directories
+    if not isfolder("Omen") then 
+        makefolder("Omen");
+    end;
+
+    if not isfolder("Omen/Fonts") then 
+        makefolder("Omen/Fonts");
+    end;
+
+    if not isfolder("Omen/Png") then 
+        makefolder("Omen/Png");
+    end;
+
+    if not isfile(font_path) then 
+        repeat task.wait(0.5)
+            writefile(font_path, game:HttpGet("https://github.com/defnotalibuserwowow/libsigmanotpower/raw/refs/heads/main/ree6xtvy.ttf"));
+        until isfile(font_path)
+    end;
+
+    if not isfile(json_path) then
+        writefile(json_path, vars.hs:JSONEncode({ name = "ProggyClean", faces = {{ name = "Regular", weight = 400, style = "normal", assetId = getcustomasset(font_path) }}}));
+    end
+
+    getcustomasset(font_path)
+
+    if not isfile("Omen/Png/hit.png") then
+        repeat task.wait(0.5)
+            writefile("Omen/Png/hit.png", game:HttpGet("https://raw.githubusercontent.com/defnotalibuserwowow/sigmamarker/7e68577ae4cdb740364240b885091c55fb205a47/hitmarker.png"));
+        until isfile("Omen/Png/hit.png")
+    end;
+end;
+
+local fonts = {
+    ['Proggyfont']    = Font.new(getcustomasset(font_path)),
+    ['Silkscreen']    = Font.fromId(12187371840),
+	['Arcade']        = Font.fromEnum(Enum.Font.Arcade),
+	['Monospace']     = Font.fromEnum(Enum.Font.RobotoMono),
+	['Arial']         = Font.fromEnum(Enum.Font.Arial),
+	['goofy font 💀'] = Font.fromEnum(Enum.Font.Creepster)
+}
+
+--// CORE \\--
+local tserv = {
+    visuals = {
+        player_infoboard        = false,
+		general = {
+			teamcheck 			= false;
+			boxSize 			= func_vars.nVec3(4, 6, 0); -- // default model size
+			maxBoxSize 			= func_vars.nVec3(4.5, 6.5, 0) * 0.5; -- // just in case
+			font 				= "Monospace"; 
+			fontSize 			= 15;
+			renderRange 		= 0;
+			selfCheck 			= true;
+			points = {		
+				torso 			= {"UpperTorso", "LowerTorso"};
+				larm 			= {"LeftUpperArm", "LeftLowerArm", "LeftHand"};
+				rarm 			= {"RightUpperArm", "RightLowerArm", "RightHand"};
+				lleg 			= {"LeftUpperLeg", "LeftLowerLeg", "LeftFoot"};
+				rleg 			= {"RightUpperLeg", "RightLowerLeg", "RightFoot"};
+				head 			= "Head";
+			};
+		};
+		box = {
+			enabled 			= false;
+			fill 				= false;
+			fillColor 			= func_vars.cRGB3(0, 0, 0);
+			fillTransparency	= 0;
+			outline 			= false;
+			outlineColor 		= func_vars.cRGB3();
+			color 				= func_vars.cNew3(0, 0, 0);
+			transparency 		= 0;
+			type 				= "box"; -- // box/corner
+			renderRange 		= 0;
+
+			--// New
+			gradient            = false;
+			gradientColor       = func_vars.cNew3(1, 1, 1);
+			gradientSpinAmount  = 0; -- // use formula (delta * spinsPerSecond) in functions like RunService.Heartbeat/RunService.RenderStepped
+		};
+		name = {
+			enabled 			= false;
+			color 				= func_vars.cNew3(0, 0, 0);
+			outline 			= false;
+			outlineColor 		= func_vars.cNew3(0, 0, 0);
+			transparency 		= 0;
+		};
+		distance = {
+			enabled 			= false;
+			color 				= func_vars.cNew3(0, 0, 0);
+			outline 			= false;
+			outlineColor 		= func_vars.cNew3(0, 0, 0);
+			transparency 		= 0;
+			type 				= "st"; -- // stud: st; meter: m; foot: ft; inch: i; mile: mi;
+			decimals 			= 0;
+		};
+		weapon = {
+			enabled 			= false;
+			color 				= func_vars.cNew3(0, 0, 0);
+			outline 			= false;
+			outlineColor 		= func_vars.cNew3(0, 0, 0);
+			transparency 		= 0;
+		};
+		skeleton = {
+			enabled 			= false;
+			color 				= func_vars.cNew3(0, 0, 0);
+			transparency		= 0;
+			renderRange 		= 0;
+			thickness 			= 1;
+
+			--// New
+			gradient            = false;
+			gradientColor       = func_vars.cNew3(1, 1, 1);
+			gradientType        = "singular"; -- singular/multiple
+			gradientSpinAmount 	= 0;
+		};
+		target = {
+			enabled 			= false;
+			name 				= func_vars.cRGB3(0, 0, 0);
+			box 				= func_vars.cRGB3(0, 0, 0);
+			distance 			= func_vars.cRGB3(0, 0, 0);
+		};
+        visible = {
+			enabled 			= false;
+			name 				= func_vars.cNew3(0, 0, 0);
+			box 				= func_vars.cNew3(0, 0, 0);
+			distance 			= func_vars.cNew3(0, 0, 0);
+		};
+    },
+    game_visuals = {
+        configuration = {
+            font_size = 11,
+            font = "Monospace",
+            text_outline = false,
+            text_outline_transparency = 0
+        },
+        lootbags = {
+            esp = false,
+            esp_color = func_vars.c3(255, 255, 255),
+            draw_distance = false,
+        },
+        cars = {
+            esp = false,
+            esp_color = func_vars.c3(255, 255, 255),
+            draw_distance = false,
+        },
+        weapons = {
+            esp = false,
+            esp_color = func_vars.c3(76.5, 76.5, 153),
+            draw_distance = false,
+        },
+        ammos = {
+            esp = false,
+            esp_color = func_vars.c3(255, 127.5, 51),
+            draw_distance = false,
+        },
+        items = {
+            esp = false,
+            esp_color = func_vars.c3(255, 255, 255),
+            draw_distance = false,
+        },
+        medicals = {
+            esp = false,
+            esp_color = func_vars.c3(255, 128, 128),
+            draw_distance = false,
+        },
+        chinese_zombie = {
+            esp = false,
+            esp_color = func_vars.c3(255, 255, 255),
+            draw_distance = false,
+        },
+        chinese_soldier = {
+            esp = false,
+            esp_color = func_vars.c3(255, 255, 255),
+            draw_distance = false,
+            distance_color = func_vars.c3(255, 255, 255),
+        },
+        tactical_zombie = {
+			esp = false,
+			esp_color = func_vars.c3(255, 255, 255),
+			draw_distance = false
+		},
+        containers = {
+			esp = false,
+			esp_color = func_vars.c3(255, 255, 255),
+			draw_distance = false,
+		},
+    },
+    combat = {
+        combat = {
+            silent_aim = false,
+            silent_melee = false,
+            aimbot = false,
+            aimbot_mode = "Camera", -- "Fov", "Mouse"
+            teamcheck = false,
+            target_bind = Enum.UserInputType.MouseButton2,
+            target_enabled = false,
+            draw_fov = false,
+            fov = 0,
+            fov_color = func_vars.c3(255, 255, 255),
+            fov_mode = "Standard",
+            draw_fov2 = false,
+            fov2 = 0,
+            fov_color2 = func_vars.c3(255, 255, 255),
+            fov_mode2 = "Standard",
+            target_snapline = false,
+            line_origin = "Center",
+            line_color = func_vars.c3(255, 255, 255),
+            mod_detector = true,
+            alert = "Notify",
+            target_part = "Head",
+            targetted = nil,
+        },
+        gun_mods = {
+            no_recoil = false,
+            recoil = 0,
+            no_weapon_bob = false,
+            instant_aim = false,
+            no_spread = false,
+        },
+        misc = {
+            headshot_sound = false,
+            hsound = "Rust",
+            hvolume = 0,
+            hpitch = 0,
+            hit_sound = false,
+            tsound = "Gamesense",
+            tvolume = 0,
+            tpitch = 0,
+            offset = false,
+            xoff = 0,
+            yoff = 0,
+            zoff = 0,
+            hit_logs = false,
+            hit_tracers = false,
+            hit_marker = false,
+            tracers_color = func_vars.c3(255, 255, 255)
+        },
+        camera = {
+            force_aim = false,
+            camera_fov = false,
+            fov = 0,
+            camera_ads_fov = false,
+            ads_fov = 0,
+            interactive_crosshair = false,
+            blur = false,
+            vision_blur = false,
+            blood_vision = false,
+            nv_visor = false,
+        }
+    },
+    player = {
+        player_modifiers = {
+            speed_hack = false,
+            speed_hack_velocity = 0,
+            fly_hack = false,
+            fly_hack_velocity = 0,
+            car_fly = false,
+            car_fly_velocity = 0,
+            jump_hack = false,
+            jump_power = 0,
+            c1 = false,
+            c2 = false,
+            c3 = false
+        },
+        exploits = {
+            anti_aim = false,
+            anti_aim_angle = "Default",
+            anti_aim_2 = false,
+            gravity = 95,
+            silent_steps = false,
+            no_fall_damage = false,
+        },
+        local_chams = {
+            arm_chams = false,
+            arm_color = func_vars.c3(255, 255, 255),
+            arm_chams_material = "Neon",
+            body_chams = false,
+            body_color = func_vars.c3(255, 255, 255),
+            body_chams_material = "Neon",
+            weapon_chams = false,
+            weapon_color = func_vars.c3(255, 255, 255),
+            weapon_chams_material = "Neon"
+        }
+    },
+    world = {
+        world = {
+            foliage = false,
+            tran = 0,
+            clouds = false,
+            grass = false,
+            skybox_changer = false,
+            skybox = "Standard",
+            SelectedSkybox = "Standard"
+        },
+        lighting = {
+            bloom = false,
+            sunrays = false,
+            shadows = false,
+            fog = false,
+            fullbright = false,
+            ambient = false,
+            ambient_color = func_vars.c3(255, 255, 255),
+            Sky = vars.lighting:FindFirstChildOfClass("Sky"),
+            clouds = workspace.Terrain:FindFirstChild("Clouds")
+        }
+    },
+    holder = {
+        SkyboxChangerEnabled = false,
+        ambient = nil,
+        originalambient = vars.lighting.OutdoorAmbient,
+        originalambient2 = vars.lighting.Ambient,
+        infstamina = nil,
+        atmosphere = nil,
+        lui = 0,
+    }
+}
+
+--// Dont Touch \\--
+local trees = workspace:FindFirstChild('world_assets'):FindFirstChild('StaticObjects'):FindFirstChild('Trees');
+local foliages = workspace:FindFirstChild('world_assets'):FindFirstChild('StaticObjects'):FindFirstChild('Foliage');
+
+--// Library <3 \\---
+local Library;
+Library = loadstring(request({ Method = "GET", Url = "https://raw.githubusercontent.com/defnotalibuserwowow/libsigmanotpower/refs/heads/main/library-obfuscated3.lua" }).Body)();
+if not Library then return plr:Kick("[L_B_Y]: Unable to load Library.") end;
+
+local Window = Library:CreateWindow({
+	Title 		= "omen.vip",
+	Gametitle 	= "aftermath",
+	TabStyle 	= "Left"
+});
+Window:Notification({
+	Text 				= "[CLIENT]: Welcome to omen.vip",
+	NotifcationColor 	= func_vars.cRGB3(0, 255, 0)
+});
+Window:Notification({
+	Text 				= "[CLIENT]: Loading omen.vip",
+	NotifcationColor	= func_vars.cRGB3(0, 0, 255)
+});
+
+Window:AddSettings("Omen\Aftermath");
+Window:Watermark("omen");
+
+--// Tables \\--
+--local silly = vars.hs:JSONEncode({Multipliers = {GunAimSpeedMultiplier = 1000}})
+local hit_parts = {
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot"
+}
+local tables = {
+    weapon_bob_values       = {},
+    old_weapons_bob_values  = {},
+    headsoundnames_table    = {},
+    hitsoundnames_table     = {},
+    skyboxcache             = {},
+    parts                   = {},
+    utility                 = {},
+    sequences               = {},
+    slots                   = {},
+    default_values          = {},
+    guncontroller_table     = {},
+    hitsounds = {
+        ["Default"] = "rbxassetid://5097463838",
+        ["Gamesense"] = "rbxassetid://4817809188",
+        ["CS:GO"] = "rbxassetid://6937353691",
+        ["Neverlose"] = "rbxassetid://8726881116",
+        ["TF2 Critical"] = "rbxassetid://296102734",
+        ["Rust"] = "rbxassetid://1255040462",
+        ["Call of Duty"] = "rbxassetid://5952120301",
+        ["Minecraft"] = "rbxassetid://4018616850",
+        ["TF2"] = "rbxassetid://2868331684"
+    },
+    headsounds = {
+        ["Default"] = "rbxassetid://2501346974",
+        ["Gamesense"] = "rbxassetid://4817809188",
+        ["CS:GO"] = "rbxassetid://6937353691",
+        ["Neverlose"] = "rbxassetid://8726881116",
+        ["TF2 Critical"] = "rbxassetid://296102734",
+        ["Rust"] = "rbxassetid://1255040462",
+        ["Call of Duty"] = "rbxassetid://5952120301",
+        ["Minecraft"] = "rbxassetid://4018616850",
+        ["TF2"] = "rbxassetid://2868331684"
+    },
+    --ranks = {
+    --    [99] = 'Moderator',
+    --    [100] = 'Senior Moderator',
+    --    [150] = 'Adminstrator',
+    --    [151] = 'Contractor',
+    --    [152] = 'Map Developer',
+    --    [199] = 'Senior Administrator',
+    --    [250] = 'Developer',
+    --    [253] = 'Lead Developer',
+    --    [254] = 'Co-Owner',
+    --    [255] = 'Owner'
+    --},
+    SkyBoxes = {
+        ["Standard"] = {
+            ["SkyboxBk"] = tserv.world.lighting.Sky.SkyboxBk,
+            ["SkyboxDn"] = tserv.world.lighting.Sky.SkyboxDn,
+            ["SkyboxFt"] = tserv.world.lighting.Sky.SkyboxFt,
+            ["SkyboxLf"] = tserv.world.lighting.Sky.SkyboxLf,
+            ["SkyboxRt"] = tserv.world.lighting.Sky.SkyboxRt,
+            ["SkyboxUp"] = tserv.world.lighting.Sky.SkyboxUp
+        },
+        ["Among Us"] = {
+            ["SkyboxBk"] = "rbxassetid://5752463190",
+            ["SkyboxDn"] = "rbxassetid://5752463190",
+            ["SkyboxFt"] = "rbxassetid://5752463190",
+            ["SkyboxLf"] = "rbxassetid://5752463190",
+            ["SkyboxRt"] = "rbxassetid://5752463190",
+            ["SkyboxUp"] = "rbxassetid://5752463190"
+        },
+        ["Spongebob"] = {
+            ["SkyboxBk"] = "rbxassetid://277099484",
+            ["SkyboxDn"] = "rbxassetid://277099500",
+            ["SkyboxFt"] = "rbxassetid://277099554",
+            ["SkyboxLf"] = "rbxassetid://277099531",
+            ["SkyboxRt"] = "rbxassetid://277099589",
+            ["SkyboxUp"] = "rbxassetid://277101591"
+        },
+        ["Deep Space"] = {
+            ["SkyboxBk"] = "rbxassetid://159248188",
+            ["SkyboxDn"] = "rbxassetid://159248183",
+            ["SkyboxFt"] = "rbxassetid://159248187",
+            ["SkyboxLf"] = "rbxassetid://159248173",
+            ["SkyboxRt"] = "rbxassetid://159248192",
+            ["SkyboxUp"] = "rbxassetid://159248176"
+        },
+        ["Winter"] = {
+            ["SkyboxBk"] = "rbxassetid://510645155",
+            ["SkyboxDn"] = "rbxassetid://510645130",
+            ["SkyboxFt"] = "rbxassetid://510645179",
+            ["SkyboxLf"] = "rbxassetid://510645117",
+            ["SkyboxRt"] = "rbxassetid://510645146",
+            ["SkyboxUp"] = "rbxassetid://510645195"
+        },
+        ["Clouded Sky"] = {
+            ["SkyboxBk"] = "rbxassetid://252760981",
+            ["SkyboxDn"] = "rbxassetid://252763035",
+            ["SkyboxFt"] = "rbxassetid://252761439",
+            ["SkyboxLf"] = "rbxassetid://252760980",
+            ["SkyboxRt"] = "rbxassetid://252760986",
+            ["SkyboxUp"] = "rbxassetid://252762652"
+        }
+    }
+};
+
+local esp = {cache = {}};
+
+--// Circle Sequence \\--
+for i = 0, 19 do
+    func_vars.insert(tables.sequences,ColorSequenceKeypoint.new(i / 19, Color3.fromHSV((tick() % 5 / 5 - (i / 19)) % 1,0.5, 1)))
+end
+
+--{ Store Values In Tables
+for i, v in tables.weapon_bob_values do rawset(tables.old_weapons_bob_values, i, v) end;
+for i, _ in tables.headsounds do func_vars.insert(tables.headsoundnames_table, i) end;
+for i, _ in tables.hitsounds do func_vars.insert(tables.hitsoundnames_table, i) end;
+--}
+--// Some Bullshit \\--
+local configuration = custom_character:FindFirstChild("Configuration");
+if not configuration then return plr:Kick("[CUSTOM CHARS ENV]: Configuration not found") end;
+local crosshair = plr:FindFirstChild("PlayerGui"):FindFirstChild("CrosshairGui"):FindFirstChild("Center");
+if not crosshair then return plr:Kick("[CROSSHAIRS ENV]: Crosshair not found") end;
+local camera_shit = configuration:FindFirstChild("Client"):FindFirstChild("cl_default_fov");
+if not camera_shit then return plr:Kick("[CLIENT ENV]: cl_default_fov not found") end;
+
+--// Functions \\--
+
+local cached_players = {}
+local function get_fake_character(player)
+    local character = player.Character
+	if not character then
+		cached_players[player] = nil
+		return nil
+	end
+
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		cached_players[player] = nil
+		return nil
+	end
+
+    local fake_char = custom_mesh_character:GetWorldCharacterFromPlayer(player)
+    if not fake_char then
+        cached_players[player] = nil
+        return nil
+    end
+
+    cached_players[player] = fake_char
+	return fake_char
+end
+
+local function get_safe_fake_character(player)
+	return cached_players[player] or get_fake_character(player)
+end
+
+
+function lerp_zoom(a, b, alpha) return a + (b - a) * alpha * 30 end
+
+function LoadSkyboxAssets(skybox)
+    if not tables.skyboxcache[skybox] then
+        local assets = tables.SkyBoxes[skybox]
+        tables.skyboxcache[skybox] = table.clone(assets)
+    end
+end
+
+function ChangeSkybox(skybox)
+    LoadSkyboxAssets(skybox)
+    local assets = tables.skyboxcache[skybox]
+    for key, val in pairs(assets) do
+        tserv.world.lighting.Sky[key] = val
+    end
+end
+
+local function get_part() -- Fly Part
+    local attempt = 0
+    repeat task.wait(0.5)
+        tables.parts = {}
+        for _, v in pairs(Camera:GetDescendants()) do
+            if v:IsA("BasePart") and v.RootPriority and v.RootPriority > 10 and v.AssemblyLinearVelocity and v.AssemblyLinearVelocity.Magnitude > 0 then
+                func_vars.insert(tables.parts, v)
+            end
+        end
+        attempt = attempt + 1
+    until #tables.parts > 0 or attempt >= 3
+
+    if #tables.parts == 0 then
+        warn("$__error__$ | Unable to create ( y = ax^2 + bx + c ) formula [esp error]")
+    end
+end
+get_part();
+
+function Rotate(CF)
+    local Y = CF:ToOrientation();
+    return CFrame.new(CF.Position) * CFrame.Angles(0, Y, 0);
+end;
+
+function GetHumanoid() -- Client Humanoid
+    local humanoid = nil;
+    local char1 = workspace:FindFirstChild(plr.Name);
+    if plr and char1 then humanoid = char1:FindFirstChild("Humanoid") end
+    return humanoid;
+end
+local humanoid = GetHumanoid();
+
+function calculate_size(thickness, radius) -- Circle Size
+    return func_vars.abs((radius * 2) - (thickness * 2))
+end
+
+function get_character(plr: Player) -- Client Character
+    return workspace:FindFirstChild(plr.Name)
+end
+
+function get_magnitude(a, b) -- Magnitude Between Two Points
+	if a and b then
+		return (a:GetPivot().Position - b:GetPivot().Position).Magnitude
+	end
+	return func_vars.huge
+end
+
+function studs_to_meters(studs) -- Convert Studs To Meters
+	return studs * 0.28
+end
+
+function pos_to_vec(pos) -- Convert Position To Vector
+	return Camera:WorldToViewportPoint(pos)
+end
+
+local function update_weapon(child)
+	if child.Name ~= "CurrentWeapon" then return end
+
+	-- Arm Chams
+	if tserv.player.local_chams.arm_chams then
+		local arm_material = Enum.Material[tserv.player.local_chams.arm_chams_material]
+		if arm_material then
+			for _, side in { "Left Arm", "Right Arm" } do
+				local arm = child:FindFirstChild(side)
+				if arm then
+					local model = arm:WaitForChild(side)
+					if model then
+						local skin = model:FindFirstChild("Skin")
+						if skin then
+							local surf = skin:FindFirstChildOfClass("SurfaceAppearance")
+							if surf then surf:Destroy(); surf = nil end
+							skin.Material = arm_material
+							skin.Color = tserv.player.local_chams.arm_color
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- Weapon Chams
+	if tserv.player.local_chams.weapon_chams then
+		local weapon_material = Enum.Material[tserv.player.local_chams.weapon_chams_material]
+		local weapon = child:FindFirstChild("Weapon")
+
+		if weapon and weapon_material then
+			for _, part in ipairs(weapon:GetDescendants()) do
+				local surf = part:FindFirstChildOfClass("SurfaceAppearance")
+				if surf then surf:Destroy(); surf = nil end
+
+				if part:IsA("BasePart") then
+					part.Material = weapon_material
+					part.Color = tserv.player.local_chams.weapon_color
+				end
+			end
+		end
+	end
+end
+
+function update_character()
+	local character = get_character(plr)
+	if not character then return end
+
+	local world_character = get_safe_fake_character(plr)
+    if not world_character then return end
+	local body_material = Enum.Material[tserv.player.local_chams.body_chams_material]
+
+	if tserv.player.local_chams.body_chams and body_material then
+		for _, part in ipairs(world_character:GetChildren()) do
+			local surf = part:FindFirstChildOfClass("SurfaceAppearance")
+			if surf then surf:Destroy(); surf = nil end
+
+			if part:IsA("BasePart") then
+				part.Material = body_material
+				part.Color = tserv.player.local_chams.body_color
+			end
+		end
+	end
+end
+
+function set_transparency(tree, transparency)
+	if tree then
+		if tree:IsA("Model") then
+			local leaves = tree:FindFirstChild("Leaves")
+			if leaves then
+				leaves.Transparency = transparency
+			end
+		end
+		if tree:IsA('BasePart') and tree.CanCollide == false then
+			tree.Transparency = transparency
+		end
+	end
+end
+
+function create_instance(class, props)
+    local instance = Instance.new(class)
+    for key, value in pairs(props) do
+        instance[key] = value
+    end
+    return instance
+end
+
+local visuals_tab, GameVisualsTab, CombatTab, PlayerTab, WorldTab = Window:AddTab({Title = " Visuals "}), Window:AddTab({Title = " Game Visuals "}), Window:AddTab({Title = " Combat "}), Window:AddTab({Title = " Player "}), Window:AddTab({Title = " World "}); -- UI Tabs
+--// Options \\--
+local visuals_config_tab = visuals_tab:AddGroupBox({Title = "Configuration", Side = "Left"});
+visuals_config_tab:AddToggle({
+    Title = "Player Infoboard",
+    Flag = "player_infoboard",
+    Default = false,
+    Callback = function(e) tserv.visuals.player_infoboard = e end
+});
+visuals_config_tab:AddToggle({
+	Title = "Teamcheck",
+	Flag = "visuals_teamcheck",
+	Default = false,
+	Callback = function(e) tserv.visuals.general.teamcheck = e end
+});
+visuals_config_tab:AddDropdown({
+	Title = "Font",
+	Flag = "visuals_font",
+	Options = {"Silkscreen", "Arcade", "Monospace", "Arial", "goofy font 💀"},
+	Default = "Monospace",
+	Callback = function(e) tserv.visuals.general.font = e end
+});
+visuals_config_tab:AddSlider({
+	Title = "  Font Size",
+	Flag = "visuals_font_size",
+	Min = 0,
+	Max = 20,
+	Default = 13,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.general.fontSize = e end
+});
+visuals_config_tab:AddSlider({
+	Title = "  Render Range",
+	Flag = "visuals_render_range",
+	Min = 0,
+	Max = 10000,
+	Default = 2000,
+	Suffix = "x",
+	Increment = 1,
+	Callback = function(e) tserv.visuals.general.renderRange = e end
+});
+
+visuals_config_tab:AddToggle({
+	Title = "Target",
+	Flag = "visuals_target",
+	Default = false,
+	Callback = function(e) tserv.visuals.target.enabled = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Name Color",
+	Flag = "visuals_target_name_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.target.name = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Box Color",
+	Flag = "visuals_target_box_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.target.box = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Distance Color",
+	Flag = "visuals_target_distance_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.target.distance = e end
+});
+visuals_config_tab:AddToggle({
+	Title = "Visible",
+	Flag = "visuals_visible",
+	Default = false,
+	Callback = function(e) tserv.visuals.visible.enabled = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Name Color",
+	Flag = "visuals_visible_name_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.visible.name = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Box Color",
+	Flag = "visuals_visible_box_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.visible.box = e end
+});
+visuals_config_tab:AddColorPicker({
+	Title = "Distance Color",
+	Flag = "visuals_visible_distance_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.visible.distance = e end
+});
+
+local visuals_box_tab = visuals_tab:AddGroupBox({Title = "Boxes", Side = "Middle"});
+visuals_box_tab:AddToggle({
+	Title = "Box Enabled",
+	Flag = "visuals_boxes_enabled",
+	Default = false,
+	Callback = function(e) tserv.visuals.box.enabled = e end
+});
+visuals_box_tab:AddDropdown({
+	Title = "Box Type",
+	Flag = "visuals_boxes_type",
+	Options = {"box","corner"},
+	Default = "corner",
+	Callback = function(e) tserv.visuals.box.type = e end
+});
+visuals_box_tab:AddSlider({
+	Title = "  Transparency",
+	Flag = "visuals_boxes_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.box.transparency = e end
+});
+visuals_box_tab:AddColorPicker({
+	Title = "Box Color",
+	Flag = "visuals_boxes_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.box.color = e end
+});
+visuals_box_tab:AddToggle({
+	Title = "Box Fill",
+	Flag = "visuals_boxes_filled",
+	Default = false,
+	Callback = function(e) tserv.visuals.box.fill = e end
+});
+visuals_box_tab:AddSlider({
+	Title = "  Fill Transparency",
+	Flag = "visuals_boxes_fill_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.box.fillTransparency = e end
+});
+visuals_box_tab:AddColorPicker({
+	Title = "Fill Color",
+	Flag = "visuals_boxes_fill_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.box.fillColor = e end
+});
+visuals_box_tab:AddToggle({
+	Title = "Boxes Outline",
+	Flag = "visuals_boxes_outline",
+	Default = false,
+	Callback = function(e) tserv.visuals.box.outline = e end
+});
+visuals_box_tab:AddColorPicker({
+	Title = "Outline Color",
+	Flag = "visuals_boxes_outlines_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.box.outlineColor = e end
+});
+visuals_box_tab:AddSlider({
+	Title = "  Render Range",
+	Flag = "visuals_boxes_render_range",
+	Min = 0,
+	Max = 10000,
+	Default = 0,
+	Suffix = "x",
+	Increment = 1,
+	Callback = function(e) tserv.visuals.box.renderRange = e end
+});
+visuals_box_tab:AddToggle({
+	Title = "Animated Boxes",
+	Flag = "visuals_boxes_animated",
+	Default = false,
+	Callback = function(e) tserv.visuals.box.gradient = e end
+});
+visuals_box_tab:AddColorPicker({
+	Title = "Gradient Color",
+	Flag = "visuals_boxes_gradient_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.box.gradientColor = e end
+});
+
+local visuals_name_tab = visuals_tab:AddGroupBox({Title = "Names", Side = "Right"});
+visuals_name_tab:AddToggle({
+	Title = "Name Enabled",
+	Flag = "visuals_names_enabled",
+	Default = false,
+	Callback = function(e) tserv.visuals.name.enabled = e end
+});
+visuals_name_tab:AddSlider({
+	Title = "  Transparency",
+	Flag = "visuals_names_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.name.transparency = e end
+});
+visuals_name_tab:AddColorPicker({
+	Title = "Name Color",
+	Flag = "visuals_names_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.name.color = e end
+});
+visuals_name_tab:AddToggle({
+	Title = "Name Outline",
+	Flag = "visuals_names_outline",
+	Default = false,
+	Callback = function(e) tserv.visuals.name.outline = e end
+});
+visuals_name_tab:AddColorPicker({
+	Title = "Outline Color",
+	Flag = "visuals_names_outlines_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.name.outlineColor = e end
+});
+
+local visuals_distance_tab = visuals_tab:AddGroupBox({Title = "Distance", Side = "Left"});
+visuals_distance_tab:AddToggle({
+	Title = "Distance Enabled",
+	Flag = "visuals_distance_enabled",
+	Default = false,
+	Callback = function(e) tserv.visuals.distance.enabled = e end
+});
+visuals_distance_tab:AddDropdown({
+	Title = "Distance Type",
+	Flag = "visuals_distance_type",
+	Options = {"st","m","ft","i","mi"},
+	Default = "m",
+	Callback = function(e) tserv.visuals.distance.type = e end
+});
+visuals_distance_tab:AddSlider({
+	Title = "  Decimals",
+	Flag = "visuals_distance_decimals",
+	Min = 0,
+	Max = 3,
+	Default = 0,
+	Suffix = "x",
+	Increment = 1,
+	Callback = function(e) tserv.visuals.distance.decimals = e end
+});
+visuals_distance_tab:AddSlider({
+	Title = "  Transparency",
+	Flag = "visuals_distance_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.distance.transparency = e end
+});
+visuals_distance_tab:AddColorPicker({
+	Title = "Distance Color",
+	Flag = "visuals_distance_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.distance.color = e end
+});
+visuals_distance_tab:AddToggle({
+	Title = "Distance Outline",
+	Flag = "visuals_distance_outline",
+	Default = false,
+	Callback = function(e) tserv.visuals.distance.outline = e end
+});
+visuals_distance_tab:AddColorPicker({
+	Title = "Outline Color",
+	Flag = "visuals_distance_outlines_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.distance.outlineColor = e end
+});
+
+local visuals_weapon_tab = visuals_tab:AddGroupBox({Title = "Weapon", Side = "Middle"});
+visuals_weapon_tab:AddToggle({
+	Title = "Weapon Enabled",
+	Flag = "visuals_weapon_enabled",
+	Default = false,
+	Callback = function(e) tserv.visuals.weapon.enabled = e end
+});
+visuals_weapon_tab:AddSlider({
+	Title = "  Transparency",
+	Flag = "visuals_weapon_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.weapon.transparency = e end
+});
+visuals_weapon_tab:AddColorPicker({
+	Title = "Weapon Color",
+	Flag = "visuals_weapon_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.weapon.color = e end
+});
+visuals_weapon_tab:AddToggle({
+	Title = "Weapon Outline",
+	Flag = "visuals_weapon_outline",
+	Default = false,
+	Callback = function(e) tserv.visuals.weapon.outline = e end
+});
+visuals_weapon_tab:AddColorPicker({
+	Title = "Outline Color",
+	Flag = "visuals_weapon_outlines_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.weapon.outlineColor = e end
+});
+
+local visuals_skeleton_tab = visuals_tab:AddGroupBox({Title = "Skeletons", Side = "Right"});
+visuals_skeleton_tab:AddToggle({
+	Title = "Skeleton Enabled",
+	Flag = "visuals_skeletons_enabled",
+	Default = false,
+	Callback = function(e) tserv.visuals.skeleton.enabled = e end
+});
+visuals_skeleton_tab:AddSlider({
+	Title = "  Transparency",
+	Flag = "visuals_skeletons_transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Suffix = "x",
+	Increment = 0.1,
+	Callback = function(e) tserv.visuals.skeleton.transparency = e end
+});
+visuals_skeleton_tab:AddColorPicker({
+	Title = "Skeleton Color",
+	Flag = "visuals_skeletons_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.skeleton.color = e end
+});
+visuals_skeleton_tab:AddSlider({
+	Title = "  Render Range",
+	Flag = "visuals_skeleton_render_range",
+	Min = 0,
+	Max = 10000,
+	Default = 0,
+	Suffix = "x",
+	Increment = 1,
+	Callback = function(e) tserv.visuals.skeleton.renderRange = e end
+});
+visuals_skeleton_tab:AddToggle({
+	Title = "Animated Skeletons",
+	Flag = "visuals_skeletons_animated",
+	Default = false,
+	Callback = function(e) tserv.visuals.skeleton.gradient = e end
+});
+visuals_skeleton_tab:AddColorPicker({
+	Title = "Gradient Color",
+	Flag = "visuals_skeletons_gradient_color",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(e) tserv.visuals.skeleton.gradientColor = e end
+});
+visuals_skeleton_tab:AddDropdown({
+	Title = "Gradient Mode",
+	Flag = "visuals_skeleton_gradient_mode",
+	Options = {"singular", "multiple"},
+	Default = "singular",
+	Callback = function(e) tserv.visuals.skeleton.gradientType = e end
+});
+
+local GameVisualsConfigTab = GameVisualsTab:AddGroupBox({
+    Title = "Configuration",
+    Side = "Left"
+})
+GameVisualsConfigTab:AddSlider({
+    Title = "  Font Size",
+    Flag = "gvisuals_fontsize",
+    Min = 0,
+    Max = 20,
+    Default = 12,
+    Increment = 0.1,
+    Callback = function(e) tserv.game_visuals.configuration.font_size = e 
+    end
+});
+GameVisualsConfigTab:AddDropdown({
+    Title = "Font",
+    Flag = "gvisuals_font",
+    Options = {"Proggyfont", "Silkscreen", "Arcade", "Monospace", "Arial", "goofy font 💀"},
+    Default = "Monospace",
+    Callback = function(e) tserv.game_visuals.configuration.font = e end
+});
+GameVisualsConfigTab:AddToggle({
+    Title = "Text Outline",
+    Flag = "gvisuals_outline",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.configuration.text_outline = e 
+    end
+});
+GameVisualsConfigTab:AddSlider({
+    Title = "  Outline Transparency",
+    Flag = "gvisuals_outlinetransparency",
+    Min = 0,
+    Max = 1,
+    Default = 0,
+    Increment = 0.1,
+    Callback = function(e) tserv.game_visuals.configuration.text_outline_transparency = e 
+    end
+});
+local LootbagsGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Lootbags",
+    Side = "Middle"
+});
+LootbagsGVisualsTab:AddToggle({
+    Title = "Lootbags ESP",
+    Flag = "_lootbags_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.lootbags.esp = e 
+    end
+});
+LootbagsGVisualsTab:AddColorPicker({
+    Title = "Lootbags Color",
+    Flag = "Lootbags_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.lootbags.esp_color = e end
+});
+LootbagsGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "lootbags_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.lootbags.draw_distance = e end
+});
+local CarsGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Cars",
+    Side = "Right"
+});
+CarsGVisualsTab:AddToggle({
+    Title = "Cars ESP",
+    Flag = "car_drawing",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.cars.esp = e end
+});
+CarsGVisualsTab:AddColorPicker({
+    Title = "Cars Color",
+    Flag = "Cars_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.cars.esp_color = e end
+});
+CarsGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "cars_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.cars.draw_distance = e end
+});
+local WeaponsGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Weapons",
+    Side = "Left"
+});
+WeaponsGVisualsTab:AddToggle({
+    Title = "Weapons ESP",
+    Flag = "weapon_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.weapons.esp = e end
+});
+WeaponsGVisualsTab:AddColorPicker({
+    Title = "Weapons Color",
+    Flag = "Weapons_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.weapons.esp_color = e end
+});
+WeaponsGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "weapon_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.weapons.draw_distance = e end
+});
+local AmmosGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Ammos",
+    Side = "Middle"
+});
+AmmosGVisualsTab:AddToggle({
+    Title = "Ammos ESP",
+    Flag = "ammos_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.ammos.esp = e end
+});
+AmmosGVisualsTab:AddColorPicker({
+    Title = "Ammos Color",
+    Flag = "Ammos_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.ammos.esp_color = e end
+});
+AmmosGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "ammos_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.ammos.draw_distance = e end
+});
+local ItemsGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Items",
+    Side = "Right"
+});
+ItemsGVisualsTab:AddToggle({
+    Title = "Items ESP",
+    Flag = "items_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.items.esp = e end
+});
+ItemsGVisualsTab:AddColorPicker({
+    Title = "Items Color",
+    Flag = "Items_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.items.esp_color = e end
+});
+ItemsGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "items_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.items.draw_distance = e end
+});
+local ZombiesGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Zombies",
+    Side = "Left"
+});
+ZombiesGVisualsTab:AddToggle({
+    Title = "Chinese Zombies ESP",
+    Flag = "zombies_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.chinese_zombie.esp = e end
+});
+ZombiesGVisualsTab:AddColorPicker({
+    Title = "Zombies Color",
+    Flag = "Zombies_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.chinese_zombie.esp_color = e end
+});
+ZombiesGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "zombies_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.chinese_zombie.draw_distance = e end
+});
+local MedicalsGVisualsTab = GameVisualsTab:AddGroupBox({
+    Title = "Medicals",
+    Side = "Middle"
+});
+MedicalsGVisualsTab:AddToggle({
+    Title = "Medicals Items ESP",
+    Flag = "medicals_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.medicals.esp = e end
+});
+MedicalsGVisualsTab:AddColorPicker({
+    Title = "Medicals Color",
+    Flag = "Medicals_color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.medicals.esp_color = e end
+});
+MedicalsGVisualsTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "medicals_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.medicals.draw_distance = e end
+});
+local ContainersTab = GameVisualsTab:AddGroupBox({
+    Title = "Containers",
+    Side = "Right"
+});
+ContainersTab:AddToggle({
+    Title = "Containers ESP",
+    Flag = "containers_esp",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.containers.esp = e end
+});
+ContainersTab:AddColorPicker({
+    Title = "Containers Color",
+    Flag = "containers_color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.containers.esp_color = e end
+});
+ContainersTab:AddToggle({
+    Title = "Draw Distance",
+    Flag = "containers_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.containers.draw_distance = e end
+});
+local ZombiesGVisualsTab2 = GameVisualsTab:AddGroupBox({
+    Title = "NPCs",
+    Side = "Left"
+});
+ZombiesGVisualsTab2:AddToggle({
+    Title = "Chinese Soldier ESP",
+    Flag = "npcs_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.chinese_soldier.esp = e end
+});
+ZombiesGVisualsTab2:AddColorPicker({
+    Title = "Soldier Color",
+    Flag = "npcs_COLOR",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.chinese_soldier.esp_color = e end
+});
+ZombiesGVisualsTab2:AddToggle({
+    Title = "Draw Distance",
+    Flag = "npcs_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.chinese_soldier.draw_distance = e end
+});
+local ZombiesGVisualsTab3 = GameVisualsTab:AddGroupBox({
+    Title = "NPCs",
+    Side = "Middle"
+});
+ZombiesGVisualsTab3:AddToggle({
+    Title = "Tactical Zombie ESP",
+    Flag = "tac_draw",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.tactical_zombie.esp = e end
+});
+ZombiesGVisualsTab3:AddColorPicker({
+    Title = "Zombie Color",
+    Flag = "tac_color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.game_visuals.tactical_zombie.esp_color = e end
+});
+ZombiesGVisualsTab3:AddToggle({
+    Title = "Draw Distance",
+    Flag = "tac_distance",
+    Default = false,
+    Callback = function(e) tserv.game_visuals.tactical_zombie.draw_distance = e end
+});
+local CombatCombatTab = CombatTab:AddGroupBox({Title = "Combat", Side = "Left"});
+CombatCombatTab:AddToggle({
+    Title = "Silent Aim",
+    Flag = "silentaim",
+    Default = false,
+    Risky = true,
+    Callback = function(e) tserv.combat.combat.silent_aim = e end
+})
+CombatCombatTab:AddToggle({
+    Title = "Silent Melee",
+    Flag = "silentmelee",
+    Default = false,
+    Risky = true,
+    Callback = function(e) tserv.combat.combat.silent_melee  = e end
+})
+CombatCombatTab:AddToggle({
+    Title = "Aimbot",
+    Flag = "aimbot",
+    Default = false,
+    Callback = function(e) tserv.combat.combat.aimbot = e end
+});
+CombatCombatTab:AddDropdown({
+    Title = "Mode",
+    Flag = "aim_mode",
+    Options = {"Camera", "Mouse"},
+    Default = "Camera",
+    Callback = function(e) tserv.combat.combat.aimbot_mode = e end
+});
+CombatCombatTab:AddDropdown({
+    Title = "Part",
+    Flag = "t_part",
+    Options = hit_parts,
+    Default = "Head",
+    Callback = function(e) tserv.combat.combat.target_part = e end
+});
+--CombatCombatTab:AddToggle({
+--    Title = "Only Target Visible",
+--    Flag = "targetvisonly",
+--    Default = false,
+--    Callback = function(e) tserv.combat.combat.only_target_visible = e end
+--})
+--CombatCombatTab:AddToggle({
+--    Title = "Teamcheck",
+--    Flag = "targetteam",
+--    Default = false,
+--    Callback = function(e) tserv.combat.combat.teamcheck = e end
+--});
+CombatCombatTab:AddKeyPicker({
+    Title = "Target Bind",
+    Value = true,
+    Default = "MouseButton2",
+    Flag = "AimbotBind",
+    Mode = "Hold",
+    Callback = function(e) tserv.combat.combat.target_enabled = e end
+});
+
+--{ Circle stuff 
+--local container = Instance.new('ScreenGui')
+--container.IgnoreGuiInset = true
+--container.Parent = vars.gethui
+
+local circle = Drawing.new("Circle")
+circle.Radius = 0
+circle.Color = func_vars.c3(255, 255, 255)
+circle.NumSides = 124
+circle.Filled = false
+circle.Thickness = 1
+
+
+
+
+
+
+--local aimbot_circle = Instance.new('Frame')
+--local size = calculate_size(2, tserv.combat.combat.fov)
+--aimbot_circle.Size = UDim2.fromOffset(size, size)
+--aimbot_circle.AnchorPoint = Vector2.new(0.5, 0.5)
+--aimbot_circle.BackgroundTransparency = 1
+--aimbot_circle.Parent = container
+--
+--local uistroke = Instance.new('UIStroke')
+--uistroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+--uistroke.Color = Color3.fromRGB(255, 255, 255)
+--uistroke.Parent = aimbot_circle
+--uistroke.Thickness = 2
+--
+--local uigradient = Instance.new('UIGradient')
+--uigradient.Parent = uistroke
+--
+--local ui_corner = Instance.new('UICorner')
+--ui_corner.CornerRadius = UDim.new(1, 0)
+--ui_corner.Parent = aimbot_circle
+
+
+--}
+CombatCombatTab:AddToggle({
+    Title = "Draw Aimbot Fov",
+    Flag = "drawfov",
+    Default = false,
+    Callback = function(e) tserv.combat.combat.draw_fov = e 
+    end
+});
+CombatCombatTab:AddSlider({
+    Title = "  Fov",
+    Flag = "fovsize",
+    Min = 0,
+    Max = 1000,
+    Default = 0,
+    Increment = 1,
+    Callback = function(e) tserv.combat.combat.fov = e 
+       circle.Radius = e
+    end
+});
+CombatCombatTab:AddColorPicker({
+    Title = "Fov Circle",
+    Flag = "Fov_Circle_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.combat.combat.fov_color = e 
+        circle.Color = e
+    end
+});
+--CombatCombatTab:AddDropdown({
+--    Title = "Fov Mode",
+--    Flag = "fovmode",
+--    Options = {"Standard", "Rainbow", "Animated Standard", "Animated Rainbow"},
+--    Default = "Standard",
+--    Callback = function(e) tserv.combat.combat.fov_mode = e end
+--});
+
+--
+--CombatCombatTab:AddToggle({
+--    Title = "Draw Silent Fov",
+--    Flag = "drawfov2",
+--    Default = false,
+--    Callback = function(e) tserv.combat.combat.draw_fov2 = e 
+--        silent_circle.Visible = tserv.combat.combat.draw_fov2
+--    end
+--});
+--CombatCombatTab:AddSlider({
+--    Title = "  Fov",
+--    Flag = "fovsize2",
+--    Min = 0,
+--    Max = 1000,
+--    Default = 0,
+--    Increment = 1,
+--    Callback = function(e) tserv.combat.combat.fov2 = e 
+--        size2 = calculate_size(2, tserv.combat.combat.fov2)
+--        silent_circle.Size = UDim2.fromOffset(size2, size2)
+--    end
+--});
+--CombatCombatTab:AddColorPicker({
+--    Title = "Fov Circle",
+--    Flag = "Fov_Circle_Color2",
+--    Default = Color3.fromRGB(255, 255, 255),
+--    Callback = function(e) tserv.combat.combat.fov_color2 = e end
+--});
+--CombatCombatTab:AddDropdown({
+--    Title = "Fov Mode",
+--    Flag = "fovmode2",
+--    Options = {"Standard", "Rainbow", "Animated Standard", "Animated Rainbow"},
+--    Default = "Standard",
+--    Callback = function(e) tserv.combat.combat.fov_mode2 = e end
+--});
+--
+
+CombatCombatTab:AddToggle({
+    Title = "Target Snapline",
+    Flag = "snapline",
+    Default = false,
+    Callback = function(e) tserv.combat.combat.target_snapline = e end
+});
+CombatCombatTab:AddDropdown({
+    Title = "Line Origin",
+    Flag = "lineorigin",
+    Options = {"Center", "Mouse", "Top", "Bottom"},
+    Default = "Center",
+    Callback = function(e) tserv.combat.combat.line_origin = e end
+});
+CombatCombatTab:AddColorPicker({
+    Title = "Line Color",
+    Flag = "Line_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.combat.combat.line_color = e end
+});
+--CombatCombatTab:AddToggle({
+--    Title = "Mod Detector",
+--    Flag = "moddet",
+--    Default = true,
+--    Callback = function(e) tserv.combat.combat.mod_detector = e end
+--});
+--CombatCombatTab:AddDropdown({
+--    Title = "Alert Method",
+--    Flag = "alertmethod",
+--    Options = {"Notify", "Kick"},
+--    Default = "Notify",
+--    Callback = function(e) tserv.combat.combat.alert = e end
+--});
+--CombatCombatTab:AddToggle({
+--    Title = "Invis",
+--    Flag = "invis",
+--    Default = false,
+--    Callback = function(e) tserv.combat.combat.invis = e end
+--});
+local GunmodsTab = CombatTab:AddGroupBox({Title = "Gun Mods", Side = "Middle"});
+GunmodsTab:AddToggle({
+    Title = "No Spread",
+    Flag = "nospread",
+    Default = false,
+    Callback = function(e) tserv.combat.gun_mods.no_spread = e end
+});
+GunmodsTab:AddToggle({
+    Title = "No Recoil",
+    Flag = "norecoil",
+    Default = false,
+    Callback = function(e) tserv.combat.gun_mods.no_recoil = e end
+});
+GunmodsTab:AddSlider({
+    Title = "  Recoil %",
+    Flag = "recoilamount",
+    Min = 0,
+    Max = 100,
+    Default = 0,
+    Suffix = "%",
+    Increment = 1,
+    Callback = function(e) tserv.combat.gun_mods.recoil = e / 100 end
+});
+--GunmodsTab:AddToggle({
+--    Title = "Instant Aim",
+--    Flag = "instantaim",
+--    Default = false,
+--    Risky = false,
+--    Callback = function(e) tserv.combat.gun_mods.instant_aim = e end
+--});
+--GunmodsTab:AddToggle({
+--    Title = "Force Full Auto",
+--    Flag = "fff",
+--    Default = false,
+--    Risky = true,
+--    Callback = function(e) tserv.combat.gun_mods.force_full_auto = e end
+--});
+--GunmodsTab:AddToggle({
+--    Title = "Auto Reload",
+--    Flag = "autoreload",
+--    Default = false,
+--    Callback = function(e) tserv.combat.gun_mods.auto_reload = e end
+--})
+GunmodsTab:AddToggle({
+    Title = "No Weapon Bob",
+    Flag = "noweaponbob",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.gun_mods.no_weapon_bob = e;
+        if tserv.combat.gun_mods.no_weapon_bob then
+            rawset(tables.weapon_bob_values, 'BobSpeed', 0);
+            rawset(tables.weapon_bob_values, 'BobAmplitudeHorizontal', 0);
+            rawset(tables.weapon_bob_values, 'BobAmplitudeVertical', 0);
+            rawset(tables.weapon_bob_values, 'MovementOffset', func_vars.nVec3());
+            rawset(tables.weapon_bob_values, 'CrouchOffset', func_vars.nVec3());
+        else
+            for i, v in tables.old_weapons_bob_values do
+                rawset(tables.weapon_bob_values, i, v);
+            end
+        end
+    end
+});
+local CameraTab = CombatTab:AddGroupBox({Title = "Camera", Side = "Right"});
+CameraTab:AddToggle({
+    Title = "Force 3rd person aim",
+    Flag = "f3personaim",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.camera.force_aim = e;
+        if tserv.combat.camera.force_aim then
+            rawset(tables.guncontroller_table, "ForceAimInFirstPerson", false);
+        else
+            rawset(tables.guncontroller_table, "ForceAimInFirstPerson", true);
+        end
+    end
+});
+CameraTab:AddToggle({
+    Title = "Camera Fov",
+    Flag = "camerafov",
+    Default = false,
+    Callback = function(e) tserv.combat.camera.camera_fov = e end
+});
+CameraTab:AddSlider({
+    Title = "  Fov",
+    Flag = "camfov",
+    Min = 1,
+    Max = 120,
+    Default = 75,
+    Increment = 1,
+    Callback = function(e) tserv.combat.camera.fov = e end
+});
+CameraTab:AddKeyPicker({
+    Title = "Ads Keybind",
+    Value = true,
+    Default = "X",
+    Flag = "zoomkey",
+    Mode = "Hold",
+    Callback = function(e) tserv.combat.camera.camera_ads_fov = e end
+});
+CameraTab:AddSlider({
+    Title = "   Ads Fov",
+    Flag = "zoomfov",
+    Min = 1,
+    Max = 120,
+    Default = 30,
+    Increment = 1,
+    Callback = function(e) tserv.combat.camera.ads_fov = e end
+});
+CameraTab:AddToggle({
+    Title = "Interactive Crosshair",
+    Flag = "interactivecross",
+    Default = false,
+    Callback = function(e) tserv.combat.camera.interactive_crosshair = e end
+});
+CameraTab:AddToggle({
+    Title = "Remove Inventory Blur",
+    Flag = "removeblur",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.camera.blur = e;
+    end
+});
+CameraTab:AddToggle({
+    Title = "Remove Vision Blur",
+    Flag = "removevisionblur",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.camera.vision_blur = e;
+        Camera:FindFirstChild("VisionBlur").Enabled = not tserv.combat.camera.vision_blur;
+    end
+});
+CameraTab:AddToggle({
+    Title = "Remove Bloody Vision",
+    Flag = "removebloodyvision",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.camera.blood_vision = e;
+        Camera:FindFirstChild("BloodyVision").Enabled = not tserv.combat.camera.blood_vision;
+    end
+});
+CameraTab:AddToggle({
+    Title = "Remove Visor",
+    Flag = "removevisor",
+    Default = false,
+    Callback = function(e)
+        tserv.combat.camera.nv_visor = e;
+        plr.PlayerGui.GameUI:FindFirstChild("BackgroundUI").Enabled = not tserv.combat.camera.nv_visor;
+    end
+});
+local MiscTab = CombatTab:AddGroupBox({Title = "Misc", Side = "Middle"});
+MiscTab:AddToggle({
+    Title = "Headshot Sound",
+    Flag = "headshotsound",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.headshot_sound = e end
+});
+MiscTab:AddDropdown({
+    Title = "Sound",
+    Flag = "hsound",
+    Options = tables.headsoundnames_table,
+    Default = "Rust",
+    Callback = function(e) tserv.combat.misc.hsound = tables.headsounds[e] end
+});
+MiscTab:AddSlider({
+    Title = "  Volume",
+    Flag = "hvolume",
+    Min = 0,
+    Max = 10,
+    Default = 2,
+    Increment = 0.01,
+    Callback = function(e) tserv.combat.misc.hvolume = e end
+});
+MiscTab:AddSlider({
+    Title = "  Pitch",
+    Flag = "hpitch",
+    Min = 0,
+    Max = 2,
+    Default = 1,
+    Increment = 0.01,
+    Callback = function(e) tserv.combat.misc.hpitch = e end
+});
+MiscTab:AddToggle({
+    Title = "Hit Sound",
+    Flag = "hitsound",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.hit_sound = e end
+});
+MiscTab:AddDropdown({
+    Title = "Sound",
+    Flag = "bsound",
+    Options = tables.hitsoundnames_table,
+    Default = "Gamesense",
+    Callback = function(e) tserv.combat.misc.tsound = tables.hitsounds[e] end
+});
+MiscTab:AddSlider({
+    Title = "  Volume",
+    Flag = "bvolume",
+    Min = 0,
+    Max = 10,
+    Default = 2,
+    Increment = 0.01,
+    Callback = function(e) tserv.combat.misc.tvolume = e end
+});
+MiscTab:AddSlider({
+    Title = "  Pitch",
+    Flag = "bpitch",
+    Min = 0,
+    Max = 2,
+    Default = 1,
+    Increment = 0.01,
+    Callback = function(e) tserv.combat.misc.tpitch = e end
+});
+MiscTab:AddToggle({
+    Title = "Hit Logs",
+    Flag = "hitlogs",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.hit_logs = e end
+});
+MiscTab:AddToggle({
+    Title = "Hit Markers",
+    Flag = "hitmarker",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.hit_marker = e end
+});
+MiscTab:AddToggle({
+    Title = "Hit Tracers",
+    Flag = "hittracers",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.hit_tracers = e end
+});
+MiscTab:AddColorPicker({
+    Title = "Tracers Color",
+    Flag = "tracerscolorsh",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e)
+        tserv.combat.misc.tracers_color = e;
+    end
+});
+local OffsetTab = CombatTab:AddGroupBox({Title = "Offset", Side = "Right"});
+OffsetTab:AddToggle({
+    Title = "Weapon Offset",
+    Flag = "weapon_offset",
+    Default = false,
+    Callback = function(e) tserv.combat.misc.offset = e end
+});
+OffsetTab:AddSlider({
+    Title = "  X Offset",
+    Flag = "x_offset",
+    Min = -10,
+    Max = 10,
+    Default = 0,
+    Increment = 0.1,
+    Callback = function(e) tserv.combat.misc.xoff = e end
+});
+OffsetTab:AddSlider({
+    Title = "  Y Offset",
+    Flag = "y_offset",
+    Min = -10,
+    Max = 10,
+    Default = 0,
+    Increment = 0.1,
+    Callback = function(e) tserv.combat.misc.yoff = e end
+});
+OffsetTab:AddSlider({
+    Title = "  Z Offset",
+    Flag = "z_offset",
+    Min = -10,
+    Max = 10,
+    Default = 0,
+    Increment = 0.1,
+    Callback = function(e) tserv.combat.misc.zoff = e end
+});
+
+
+local PlayerExploitsTab = PlayerTab:AddGroupBox({
+    Title = "Player Modifiers",
+    Side = "Left"
+});
+PlayerExploitsTab:AddToggle({
+    Title = "Speedhack",
+    Flag = "speedhack",
+    Risky = true,
+    Default = false,
+    Callback = function(e) tserv.player.player_modifiers.speed_hack = e end
+});
+PlayerExploitsTab:AddSlider({
+    Title = "  Speedhack Velocity",
+    Flag = "speedvel",
+    Min = 0,
+    Max = 30,
+    Default = 0,
+    Increment = 1,
+    Callback = function(e)
+        tserv.player.player_modifiers.speed_hack_velocity = e
+    end
+});
+PlayerExploitsTab:AddToggle({
+    Title = "Jumphack",
+    Flag = "jumphack",
+    Risky = true,
+    Default = false,
+    Callback = function(e) tserv.player.player_modifiers.jump_hack = e end
+});
+PlayerExploitsTab:AddSlider({
+    Title = "  Jump Power",
+    Flag = "jumppower",
+    Min = 0,
+    Max = 50,
+    Default = 0,
+    Increment = 1,
+    Callback = LPH_JIT_MAX(function(e) 
+        tserv.player.player_modifiers.jump_power = e 
+        for _, v in getgc(true) do
+            if type(v) == 'table' and rawget(v, 'Height') then
+                if rawget(v, 'GetAttributes') then
+                    if tserv.player.player_modifiers.jump_hack then
+                        v:SetAttribute('JumpPower', 30 + e)
+                    else
+                        v:SetAttribute('JumpPower', 30)
+                    end
+                end
+            end
+        end
+    end)
+});
+PlayerExploitsTab:AddToggle({
+    Title = "Flyhack",
+    Flag = "flyhack",
+    Risky = true,
+    Default = false,
+    Callback = function(e) tserv.player.player_modifiers.fly_hack = e end
+});
+PlayerExploitsTab:AddKeyPicker({
+    Title = "Fly Bind",
+    Value = true,
+    Default = "LeftShift",
+    Flag = "flybind",
+    Mode = "Hold",
+    Callback = function(e) tserv.player.player_modifiers.c1 = e end
+});
+PlayerExploitsTab:AddSlider({
+    Title = "  Flyhack Velocity",
+    Flag = "flyvel",
+    Min = 0,
+    Max = 30,
+    Default = 0,
+    Increment = 1,
+    Callback = function(e)
+        tserv.player.player_modifiers.fly_hack_velocity = e;
+    end
+});
+--PlayerExploitsTab:AddToggle({
+--    Title = "CarFly",
+--    Flag = "carfly",
+--    Risky = true,
+--    Default = false,
+--    Callback = function(e) tserv.player.player_modifiers.car_fly = e end
+--});
+--PlayerExploitsTab:AddKeyPicker({
+--    Title = "CarFly Bind",
+--    Value = true,
+--    Default = "BackSlash",
+--    Flag = "cflybind",
+--    Mode = "Hold",
+--    Callback = function(e) tserv.player.player_modifiers.c2 = e end
+--});
+--PlayerExploitsTab:AddSlider({
+--    Title = "  Carfly Velocity",
+--    Flag = "cflyvel",
+--    Min = 0,
+--    Max = 150,
+--    Default = 0,
+--    Increment = 1,
+--    Callback = function(e) tserv.player.player_modifiers.car_fly_velocity = e end
+--});
+local MiscExploitsTab = PlayerTab:AddGroupBox({
+    Title = "Exploits",
+    Side = "Middle"
+});
+MiscExploitsTab:AddToggle({
+    Title = "Anti Aim",
+    Flag = "antiaim",
+    Risky = true,
+    Default = false,
+    Callback = function(e) tserv.player.exploits.anti_aim = e end
+})
+MiscExploitsTab:AddDropdown({
+    Title = "Anti Aim Angle",
+    Flag = "aimangle",
+    Options = {"Up", "Down", "Random", "Default"},
+    Default = "Default",
+    Callback = function(e) tserv.player.exploits.anti_aim_angle = e end
+})
+--MiscExploitsTab:AddToggle({
+--    Title = "Anti Aim (Second)",
+--    Flag = "antiaim2",
+--    Risky = true,
+--    Default = false,
+--    Callback = function(e) tserv.player.exploits.anti_aim_2 = e end
+--})
+--MiscExploitsTab:AddToggle({
+--    Title = "Silent Steps",
+--    Flag = "silent_steps",
+--    Risky = true,
+--    Default = false,
+--    Callback = function(e) tserv.player.exploits.silent_steps = e end
+--})
+--MiscExploitsTab:AddToggle({
+--    Title = "No Fall Damage",
+--    Flag = "nofalldamage",
+--    Risky = true,
+--    Default = false,
+--    Callback = function(e) tserv.player.exploits.no_fall_damage = e end
+--})
+MiscExploitsTab:AddSlider({
+    Title = "  Character Gravity",
+    Flag = "chargravity",
+    Min = 0,
+    Max = 100,
+    Default = 95,
+    Increment = 1,
+    Callback = function(e) tserv.player.exploits.gravity = e 
+        workspace.Gravity = e
+    end
+})
+local LocalChamsTab = PlayerTab:AddGroupBox({
+    Title = "Local Chams",
+    Side = "Right"
+});
+LocalChamsTab:AddToggle({
+    Title = "Arm Chams",
+    Flag = "armchams",
+    Default = false,
+    Callback = function(e) tserv.player.local_chams.arm_chams = e end
+});
+LocalChamsTab:AddColorPicker({
+    Title = "Arm Color",
+    Flag = "Arm_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.player.local_chams.arm_color = e end
+});
+LocalChamsTab:AddDropdown({
+    Title = "Material",
+    Flag = "armmaterial",
+    Options = {"Neon", "ForceField", "Plastic"},
+    Default = "ForceField",
+    Callback = function(e) tserv.player.local_chams.arm_chams_material = e end
+});
+LocalChamsTab:AddToggle({
+    Title = "Body Chams",
+    Flag = "bodychams",
+    Default = false,
+    Callback = function(e) tserv.player.local_chams.body_chams = e end
+});
+LocalChamsTab:AddColorPicker({
+    Title = "Body Color",
+    Flag = "Body_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.player.local_chams.body_color = e end
+});
+LocalChamsTab:AddDropdown({
+    Title = "Material",
+    Flag = "bodymaterial",
+    Options = {"Neon", "ForceField", "Plastic"},
+    Default = "ForceField",
+    Callback = function(e) tserv.player.local_chams.body_chams_material = e end
+});
+LocalChamsTab:AddToggle({
+    Title = "Weapon Chams",
+    Flag = "weaponchams",
+    Default = false,
+    Callback = function(e) tserv.player.local_chams.weapon_chams = e end
+});
+LocalChamsTab:AddColorPicker({
+    Title = "Weapon Color",
+    Flag = "Weapon_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.player.local_chams.weapon_color = e end
+});
+LocalChamsTab:AddDropdown({
+    Title = "Material",
+    Flag = "weaponmaterial",
+    Options = {"Neon", "ForceField", "Plastic"},
+    Default = "ForceField",
+    Callback = function(e) tserv.player.local_chams.weapon_chams_material = e end
+});
+local WorldStuffTab = WorldTab:AddGroupBox({Title = "World", Side = "Left"});
+WorldStuffTab:AddToggle({
+    Title = "Remove Clouds",
+    Flag = "CloudRemover",
+    Default = false,
+    Callback = function(e)
+        tserv.world.world.clouds = e;
+        if tserv.world.world.clouds and tserv.world.lighting.clouds then
+            tserv.world.lighting.clouds.Enabled = false;
+        else
+            tserv.world.lighting.clouds.Enabled = true;
+        end
+    end
+});
+WorldStuffTab:AddToggle({
+    Title = "Remove Grass",
+    Flag = "GrassRemover",
+    Default = false,
+    Callback = function(e)
+        tserv.world.world.grass = e;
+        if tserv.world.world.grass then
+            sethiddenproperty(workspace.Terrain, "Decoration", false);
+        else
+            sethiddenproperty(workspace.Terrain, "Decoration", true);
+        end
+    end
+});
+WorldStuffTab:AddSlider({
+    Title = "  Foliage Transparency",
+    Flag = "foliagetransparency",
+    Min = 0,
+    Max = 1,
+    Default = 0,
+    Increment = 0.1,
+    Callback = function(e)
+        tserv.world.world.tran = e
+        for _, tree in trees:GetChildren() do
+            set_transparency(tree, tserv.world.world.tran)
+        end
+        
+        for _, foliage in foliages:GetChildren() do
+           set_transparency(foliage, tserv.world.world.tran)
+        end
+    end
+})
+WorldStuffTab:AddToggle({
+    Title = "Skybox Changer",
+    Flag = "skyboxchanger",
+    Default = false,
+    Callback = function(e)
+        tserv.holder.SkyboxChangerEnabled = e;
+        tserv.world.world.skybox_changer = e;
+    end
+});
+WorldStuffTab:AddDropdown({
+    Title = "Skybox",
+    Flag = "skyboxpick",
+    Options = {
+        "Standard", "Among Us", "Spongebob", "Deep Space", "Winter",
+        "Clouded Sky"
+    },
+    Default = "Standard",
+    Callback = function(e)
+        if tserv.world.world.skybox_changer then
+            tserv.world.world.SelectedSkybox = e;
+            ChangeSkybox(e);
+        end
+    end
+});
+local LightingStuffTab = WorldTab:AddGroupBox({
+    Title = "Lighting",
+    Side = "Middle"
+});
+LightingStuffTab:AddToggle({
+    Title = "Remove Bloom",
+    Flag = "removebloom",
+    Default = false,
+    Callback = function(e)
+        tserv.world.lighting.bloom = e;
+        if tserv.world.lighting.bloom then
+            vars.lighting.Bloom.Enabled = false;
+        else
+            vars.lighting.Bloom.Enabled = false;
+        end
+    end
+});
+LightingStuffTab:AddToggle({
+    Title = "Remove Sunrays",
+    Flag = "sunrays",
+    Default = false,
+    Callback = function(e)
+        tserv.world.lighting.sunrays = e;
+        if tserv.world.lighting.sunrays then
+            vars.lighting.SunRays.Enabled = false;
+        else
+            vars.lighting.SunRays.Enabled = true;
+        end
+    end
+});
+LightingStuffTab:AddToggle({
+    Title = "Remove Shadows",
+    Flag = "shadows",
+    Default = false,
+    Callback = function(e)
+        tserv.world.lighting.shadows = e;
+        if tserv.world.lighting.shadows then
+            vars.lighting.GlobalShadows = false;
+        else
+            vars.lighting.GlobalShadows = true;
+        end
+    end
+});
+LightingStuffTab:AddToggle({
+    Title = "Remove Fog",
+    Flag = "fog",
+    Default = false,
+    Callback = function(e)
+        tserv.world.lighting.fog = e;
+        if tserv.world.lighting.fog then
+            tserv.holder.atmosphere = vars.lighting.Atmosphere.Changed:Connect(LPH_NO_VIRTUALIZE(function()
+                vars.lighting.Atmosphere.Density = 0;
+            end));
+        else
+            if tserv.holder.atmosphere then
+                tserv.holder.atmosphere:Disconnect();
+            end
+        end
+    end
+});
+LightingStuffTab:AddToggle({
+    Title = "Full Bright",
+    Flag = "fullbright",
+    Default = false,
+    Callback = function(e) tserv.world.lighting.fullbright = e 
+    end
+});
+LightingStuffTab:AddToggle({
+    Title = "Ambient",
+    Flag = "ambient",
+    Default = false,
+    Callback = function(e)
+        tserv.world.lighting.ambient = e;
+        if tserv.world.lighting.ambient then
+            tserv.holder.ambient = vars.rs.RenderStepped:Connect(LPH_NO_VIRTUALIZE(function()
+                vars.lighting.OutdoorAmbient =tserv.world.lighting.ambient_color;
+                vars.lighting.Ambient = tserv.world.lighting.ambient_color;
+            end));
+        else
+            if tserv.holder.ambient then
+                tserv.holder.ambient:Disconnect();
+                tserv.holder.ambient = nil;
+            end
+            vars.lighting.OutdoorAmbient = tserv.holder.originalambient2;
+            vars.lighting.Ambient = tserv.holder.originalambient;
+        end
+    end
+});
+LightingStuffTab:AddColorPicker({
+    Title = "Ambient Color",
+    Flag = "Ambient_Color",
+    Default = Color3.fromRGB(255, 255, 255),
+    Callback = function(e) tserv.world.lighting.ambient_color = e end
+});
+--LightingStuffTab:AddToggle({
+--    Title = "No Rain",
+--    Flag = "rain",
+--    Default = false,
+--    Callback = function(e)
+--       vars.rfirst.Core.Services.RainScript.Enabled = not e
+--    end
+--});
+
+
+
+--// Prediction Functions \\--
+local delta = 0
+
+local function get_speed(gun_data)
+    local gun_stats = gun_data:FindFirstChild('Stats')
+    if gun_stats then
+        local bullet_settings = gun_stats:FindFirstChild('BulletSettings')
+        if bullet_settings then
+            local bullet_speed = bullet_settings:FindFirstChild('BulletSpeed')
+            if bullet_speed then
+                return bullet_speed.Value
+            end
+        end
+    end
+    return sv_default_bullet_speed
+end
+
+
+local function get_gravity(gun_data) -- Gun Bullet Gravity
+    local gun_stats = gun_data:FindFirstChild('Stats')
+    if gun_stats then
+        local bullet_settings = gun_stats:FindFirstChild('BulletSettings')
+        if bullet_settings then
+            local bullet_gravity = bullet_settings:FindFirstChild('BulletGravity')
+            if bullet_gravity and bullet_gravity.Value then
+                return sv_default_bullet_gravity
+            end
+        end
+    end
+    return 0
+end
+
+
+local function calculate_time_to_hit(pos, vel, speed)
+    local a = vel:Dot(vel) - speed * speed
+    local b = 2 * pos:Dot(vel)
+    local c = pos:Dot(pos)
+    local discriminant = b * b - 4 * a * c
+
+    if discriminant < 0 then return nil end
+    local sqrt_disc = math.sqrt(discriminant)
+    local t1 = (-b - sqrt_disc) / (2 * a)
+    local t2 = (-b + sqrt_disc) / (2 * a)
+    local t = math.min(t1, t2)
+
+    return (t > 0 and t) or (math.max(t1, t2) > 0 and math.max(t1, t2)) or nil
+end
+
+
+local function is_valid_target(player) -- Team Check
+    if not workspace:FindFirstChild(player.Name) then return false end
+    if not workspace[player.Name]:FindFirstChild("HumanoidRootPart") then return false end
+    local player_squad = player:GetAttribute("SquadName")
+    local plr_squad = plr:GetAttribute("SquadName")
+    if tserv.visuals.general.selfCheck and plr_squad then
+        return player_squad ~= plr_squad
+    end
+    return true
+end
+
+
+
+local function predict_target_position(target_head, target_root, gun)
+    local shooter_pos = workspace.CurrentCamera.CFrame.Position
+    local bullet_speed = get_speed(gun)
+    local gravity = get_gravity(gun)
+
+    local target_pos = target_head.Position
+    local target_velocity = target_root.AssemblyLinearVelocity
+    local rel_pos = target_pos - shooter_pos
+
+    local time = calculate_time_to_hit(rel_pos, target_velocity, bullet_speed)
+    if not time then return nil end
+
+    local predicted = target_pos + (target_velocity * time) * (1 + delta)
+    predicted = predicted - Vector3.new(0, -gravity * (time ^ 2), 0)
+
+    return predicted, time
+end;
+
+local function get_target(fov_size, body_part)
+    local closest_target = nil
+    local predicted_pos = nil
+    local closest_distance = math.huge
+    local closest_target_2 = nil
+    local mouse = mouse_location()
+    local mouse_pos = Vector2.new(mouse.X, mouse.Y)
+
+    for _, player in vars.plrs:GetPlayers() do
+        if player ~= plr and not player:GetAttribute("Dead") then
+            local character = get_character(player)
+            if not character then continue end
+            local world_character = get_safe_fake_character(player)
+            if not world_character then continue end
+            if body_part == "Random" then 
+                body_part = hit_parts[math.random(1, #hit_parts)]
+            end
+            local head = world_character and world_character:FindFirstChild(body_part)
+            local root = character and character:FindFirstChild('HumanoidRootPart')
+
+            if head and root then
+                local cso = plr.CurrentSelectedObject.Value.Value
+                local future_pos, _ = predict_target_position(head, root, cso)
+                
+                if future_pos then
+                    local screen_point, on_screen = Camera:WorldToViewportPoint(future_pos)
+                    if on_screen then
+                        local target_pos_2d = Vector2.new(screen_point.X, screen_point.Y)
+                        local distance_to_mouse = (mouse_pos - target_pos_2d).Magnitude
+
+                        if distance_to_mouse < closest_distance and distance_to_mouse <= fov_size then
+                            closest_distance = distance_to_mouse
+                            closest_target = head
+                            predicted_pos = future_pos
+                            closest_target_2 = player
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return closest_target, predicted_pos, closest_target_2
+end
+
+
+
+local utility = {}
+--// Initialize Esp \\--
+do
+    local boundsParams = Instance.new("GetTextBoundsParams");
+	boundsParams.Size = func_vars.huge
+	utility.boundsParams = boundsParams;
+	
+	local raycastParams = RaycastParams.new();
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+	raycastParams.FilterDescendantsInstances = {Camera, plr.Character};
+	utility.raycastParams = raycastParams;
+	
+	function utility.worldToViewportPoint(camera, worldPosition)
+		return camera:WorldToViewportPoint(worldPosition);
+	end;
+	
+	function utility.create(a, b)
+		local c = func_vars.iNew(a);
+		for i, v in next, b or {} do
+			c[i] = v;
+		end;
+		return c;
+	end;
+	
+	function utility.vector2ToUdim2(vector)
+		return func_vars.uNew2(0, vector.X, 0, vector.Y);
+	end;
+	
+	function utility.vector3ToVector2(vector)
+		return func_vars.nVec2(vector.X, vector.Y);
+	end;
+	
+	function utility.textSize(text, font, size)
+		utility.boundsParams.Font = font;
+		utility.boundsParams.Text = text;
+		utility.boundsParams.Size = size;
+		return vars.textservice:GetTextBoundsAsync(utility.boundsParams);
+	end;
+	
+	function utility.drawLine(frame, from, to)
+		local netVector = to - from
+
+		local length = func_vars.sqrt(netVector.X ^ 2 + netVector.Y ^ 2)
+		local midpoint = func_vars.nVec2((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+		local theta = func_vars.deg(func_vars.atan2(from.Y - to.Y, from.X - to.X))
+		
+		frame.AnchorPoint = func_vars.nVec2(0.5, 0.5);
+		frame.Position = func_vars.uFromOffset2(midpoint.X, midpoint.Y);
+		frame.Rotation = theta;
+		frame.Size = func_vars.uNew2(0, length, 0, tserv.visuals.skeleton.thickness);
+	end;
+	
+	function utility.getWeapon(player)
+		if not workspace:FindFirstChild(player.Name) then return end
+        if not workspace[player.Name]:FindFirstChild("HumanoidRootPart") then
+            return
+        end
+        local cso = player.CurrentSelectedObject.Value.Name
+        if not cso then return "Fists" end
+        local success, cg = pcall(function()
+            return player.GunInventory[cso].Value
+        end)
+
+        if not success or not cg then
+            for _, gun in player.GunInventory:GetChildren() do
+                if gun.Value == cso then
+                    cg = gun
+                    break
+                end
+            end
+        end
+        return cg
+	end;
+	
+
+
+	function utility.isVisible(player, body_part)
+		local rootPart = func_vars.findFirstChild(player.Character, body_part or "HumanoidRootPart");
+		if not rootPart then return false end
+		local data = func_vars.raycast(workspace, Camera.CFrame.Position, (rootPart.Position - Camera.CFrame.Position), utility.raycastParams);
+		
+		return data and data.Instance and func_vars.isDescendantOf(data.Instance, player.Character);
+	end;
+
+end
+do
+	
+	local sgui = utility.create("ScreenGui", {
+		Parent = vars.gethui; -- 🐟
+		DisplayOrder = 9999;
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		IgnoreGuiInset = true;
+		Enabled = true;
+	});
+	esp.sgui = sgui;
+	
+	function esp.showPlayer(player, vector, size, distance, palette, points)
+		palette = palette or nil;
+		
+		local cache = esp.cache[player];
+		cache.frame.Visible = true;
+		
+		local fontSize = tserv.visuals.general.fontSize;
+		local spacingModifier = func_vars.clamp((distance - 100) * 0.01, 1, 2.5);
+		local halfSize = size * 0.5;
+		
+		if tserv.visuals.box.enabled and tserv.visuals.box.renderRange > distance then
+			
+			local gradient = cache.box.UIGradient;
+
+			cache.box.Visible = true;
+			cache.box.Position = utility.vector2ToUdim2(vector - halfSize);
+			cache.box.Size = utility.vector2ToUdim2(size);
+			cache.box.BackgroundTransparency = tserv.visuals.box.fill and tserv.visuals.box.fillTransparency or 1;
+			
+			if tserv.visuals.box.gradient then
+				cache.box.BackgroundColor3 = func_vars.cNew3(255, 255, 255);
+
+				gradient.Enabled = true;
+				gradient.Color = func_vars.cSequenceNew(tserv.visuals.box.gradientColor, tserv.visuals.box.fillColor);
+				gradient.Rotation = tserv.visuals.box.gradientSpinAmount;
+			else
+				cache.box.BackgroundColor3 = tserv.visuals.box.fillColor;
+				gradient.Enabled = false;
+			end;	
+			
+			if tserv.visuals.box.type == "box" then
+				
+				cache.box.box.Visible = true;
+				cache.box.corner.Visible = false;
+				
+			else
+				
+				cache.box.box.Visible = false;
+				cache.box.corner.Visible = true;
+				
+			end;
+			
+			for i, v in next, func_vars.getDescendants(cache.box[tserv.visuals.box.type]) do
+				
+				if func_vars.isA(v, "Frame") then
+					
+					v.BackgroundColor3 = tserv.visuals[palette or "box"][palette and "box" or "color"];
+					v.BackgroundTransparency = tserv.visuals.box.transparency;
+					
+				elseif func_vars.isA(v, "UIStroke") then
+					
+					v.Enabled = tserv.visuals.box.outline;
+					v.Color = tserv.visuals.box.outlineColor;
+					
+				end;
+				
+				if v.Name == "resize" then
+					
+					v.Size = func_vars.uNew2(0, 1, 0, halfSize.X * 0.5);
+					
+				elseif v.Name == "reposize" then
+					
+					local opos = v.Position;
+					v.Size = func_vars.uNew2(0, 1, 0, halfSize.X * 0.5);
+					v.Position = func_vars.uNew2(opos.X.Scale, 0, 1, -halfSize.X * 0.5);
+					
+				end;
+				
+			end;
+			
+		else
+			
+			cache.box.Visible = false;
+			
+		end;
+		
+	
+
+		if tserv.visuals.name.enabled then
+			
+			cache.name.Visible = true;
+			cache.name.FontFace = fonts[tserv.visuals.general.font];
+			cache.name.TextSize = fontSize;
+			cache.name.Size = utility.vector2ToUdim2(func_vars.nVec2(size.X, fontSize));
+			cache.name.Position = utility.vector2ToUdim2(vector - halfSize - func_vars.nVec2(0, fontSize + 3*spacingModifier));
+			cache.name.TextColor3 = tserv.visuals[palette or "name"][palette and "name" or "color"];
+			cache.name.TextStrokeColor3 = tserv.visuals.name.outlineColor;
+			cache.name.TextStrokeTransparency = tserv.visuals.name.outline and tserv.visuals.name.transparency or 1;
+			cache.name.TextTransparency = tserv.visuals.name.transparency;
+			
+		else
+			
+			cache.name.Visible = false;
+			
+		end;
+		
+		if tserv.visuals.distance.enabled then
+			
+			cache.distance.Visible = true;
+			cache.distance.FontFace = fonts[tserv.visuals.general.font];
+			cache.distance.TextSize = fontSize;
+			cache.distance.Size = utility.vector2ToUdim2(func_vars.nVec2(size.X, fontSize));
+			cache.distance.Position = utility.vector2ToUdim2(
+                vector + func_vars.nVec2(
+                    -halfSize.X, 
+                    halfSize.Y + 3 * spacingModifier + (tserv.visuals.name.enabled and 3 * spacingModifier + fontSize * 2 + 1 or fontSize + 3 * spacingModifier) - fontSize
+                )
+            );
+
+			cache.distance.TextColor3 = tserv.visuals[palette or "distance"][palette and "distance" or "color"];
+			cache.distance.TextStrokeColor3 = tserv.visuals.distance.outlineColor;
+			cache.distance.TextStrokeTransparency = tserv.visuals.distance.outline and tserv.visuals.distance.transparency or 1;
+			cache.distance.TextTransparency = tserv.visuals.distance.transparency;
+			
+			local distanceType = tserv.visuals.distance.type;
+			local modDistance = distance;
+			
+			if distanceType == "m" then
+				modDistance *= func_vars.studMeter;
+			elseif distanceType == "ft" then
+				modDistance *= func_vars.studFeet;
+			elseif distanceType == "i" then
+				modDistance *= func_vars.studInch;
+			elseif distanceType == "mi" then
+				modDistance *= func_vars.studMile;
+			end;
+			
+			local decMod = 10^tserv.visuals.distance.decimals;
+			cache.distance.Text = tostring(func_vars.floor(modDistance * decMod)/decMod) .. distanceType;
+
+		else
+
+			cache.distance.Visible = false;
+
+		end;
+		
+		if tserv.visuals.weapon.enabled then
+
+			cache.weapon.Visible = true;
+			cache.weapon.FontFace = fonts[tserv.visuals.general.font];
+			cache.weapon.TextSize = fontSize;
+			cache.weapon.Size = utility.vector2ToUdim2(func_vars.nVec2(size.X, fontSize));
+			cache.weapon.Position = utility.vector2ToUdim2(vector + func_vars.nVec2(-halfSize.X, halfSize.Y + 3 * spacingModifier));
+			cache.weapon.TextColor3 = tserv.visuals.weapon.color;
+			cache.weapon.TextStrokeColor3 = tserv.visuals.weapon.outlineColor;
+			cache.weapon.TextStrokeTransparency = tserv.visuals.weapon.outline and tserv.visuals.weapon.transparency or 1;
+			cache.weapon.TextTransparency = tserv.visuals.weapon.transparency;
+			local weaponname = utility.getWeapon(player); -- // replace in future, maverick!
+            cache.weapon.Text = tostring(weaponname)
+		else
+
+			cache.weapon.Visible = false;
+
+		end;
+		
+		
+		
+		if tserv.visuals.skeleton.enabled and points and tserv.visuals.skeleton.renderRange > distance then
+			
+			cache.skeleton.Visible = true;
+
+			utility.drawLine(cache.skeleton.head, points.head, points.torso[1]);
+			utility.drawLine(cache.skeleton.torso1, points.torso[1], points.torso[2]);
+			
+			utility.drawLine(cache.skeleton.larm1, points.torso[1], points.larm[1]);
+			utility.drawLine(cache.skeleton.larm2, points.larm[1], points.larm[2]);
+			utility.drawLine(cache.skeleton.larm3, points.larm[2], points.larm[3]);
+			
+			utility.drawLine(cache.skeleton.rarm1, points.torso[1], points.rarm[1]);
+			utility.drawLine(cache.skeleton.rarm2, points.rarm[1], points.rarm[2]);
+			utility.drawLine(cache.skeleton.rarm3, points.rarm[2], points.rarm[3]);
+			
+			utility.drawLine(cache.skeleton.lleg1, points.torso[2], points.lleg[1]);
+			utility.drawLine(cache.skeleton.lleg2, points.lleg[1], points.lleg[2]);
+			utility.drawLine(cache.skeleton.lleg3, points.lleg[2], points.lleg[3]);
+
+			utility.drawLine(cache.skeleton.rleg1, points.torso[2], points.rleg[1]);
+			utility.drawLine(cache.skeleton.rleg2, points.rleg[1], points.rleg[2]);
+			utility.drawLine(cache.skeleton.rleg3, points.rleg[2], points.rleg[3]);
+			local gStart = (vector - halfSize).Y;
+            local gSize = size.Y;
+			for i, v in next, func_vars.getChildren(cache.skeleton) do
+				
+				local gradient = func_vars.findFirstChild(v, "UIGradient") or utility.create("UIGradient", {Parent = v});
+
+				v.BackgroundColor3 = tserv.visuals.skeleton.color;
+				v.BackgroundTransparency = tserv.visuals.skeleton.transparency;
+
+				if tserv.visuals.skeleton.gradient then
+					gradient.Enabled = true;
+					v.BackgroundColor3 = func_vars.cNew3(1, 1, 1);
+
+					local fCol, gCol = tserv.visuals.skeleton.color, tserv.visuals.skeleton.gradientColor;
+
+					if tserv.visuals.skeleton.gradientType == "singular" then
+
+						-- // get start & end points
+						local rotation, position, length = func_vars.rad(v.Rotation), func_vars.nVec2(v.Position.X.Offset, v.Position.Y.Offset), v.Size.X.Offset;
+						local delta = func_vars.nVec2(func_vars.cos(rotation), func_vars.sin(rotation)) * length; -- did you know that in classic graph y=x you need to draw sqrt2 units to fill 1 unit?
+
+						local start, goal = ((position - delta).Y - gStart) / gSize, ((position + delta).Y - gStart) / gSize;
+						gradient.Color = func_vars.cSequenceNew(func_vars.cLerp3(fCol, gCol, start), func_vars.cLerp3(fCol, gCol, goal));
+						
+					else
+						gradient.Color = func_vars.cSequenceNew(fCol, gCol);
+					end;
+				else
+					gradient.Enabled = false;
+					v.BackgroundColor3 = tserv.visuals.skeleton.color;
+				end;
+				
+			end;
+			
+		else
+			
+			cache.skeleton.Visible = false;
+			
+		end;
+		
+	end;
+	
+	function esp.hidePlayer(player)
+		
+		local cache = esp.cache[player];
+		cache.frame.Visible = false;
+		
+		
+	end;
+	
+	function esp.addPlayer(player)
+		
+		local frame = utility.create("Frame", {
+			Parent = esp.sgui;
+			BackgroundTransparency = 1;
+			Visible = true;
+			Size = func_vars.uNew2(1, 0, 1, 0);
+		});
+		
+		local box = utility.create("Frame", {
+			Parent = frame;
+			BorderSizePixel = 0;
+			Visible = true;
+		});
+		-- types & gradient
+		do
+			utility.create("UIGradient", {
+				Parent = box;
+				Enabled = false;
+			});
+			--outlines for box type
+			do
+				
+				local boxTypeBox = utility.create("Frame", {
+					Parent = box;
+					BackgroundTransparency = 1;
+					Size = func_vars.uNew2(1, 0, 1, 0);
+					Name = "box";
+				});
+				
+				--left
+				utility.create("Frame", {
+					Parent = boxTypeBox;
+					Size = func_vars.uNew2(0, 1, 1, 0);
+					BorderSizePixel = 0;
+					ZIndex = 2;
+				});
+
+				--right
+				utility.create("Frame", {
+					Parent = boxTypeBox;
+					Size = func_vars.uNew2(0, 1, 1, 0);
+					Position = func_vars.uNew2(1, -1, 0, 0);
+					BorderSizePixel = 0;
+					ZIndex = 2;
+				});
+
+				--top
+				utility.create("Frame", {
+					Parent = boxTypeBox;
+					Size = func_vars.uNew2(1, 0, 0, 1);
+					BorderSizePixel = 0;
+					ZIndex = 2;
+				});
+
+				--bottom
+				utility.create("Frame", {
+					Parent = boxTypeBox;
+					Size = func_vars.uNew2(1, 0, 0, 1);
+					Position = func_vars.uNew2(0, 0, 1, -1);
+					BorderSizePixel = 0;
+					ZIndex = 2;
+				});
+
+				--left outline
+				utility.create("UIStroke", {
+					Parent = utility.create("Frame", {
+						Parent = boxTypeBox;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						BorderSizePixel = 0;
+						ZIndex = 1;
+					});
+					LineJoinMode = Enum.LineJoinMode.Miter;
+					Thickness = 1;
+				});
+
+				--right outline
+				utility.create("UIStroke", {
+					Parent = utility.create("Frame", {
+						Parent = boxTypeBox;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						Position = func_vars.uNew2(1, -1, 0, 0);
+						BorderSizePixel = 0;
+						ZIndex = 1;
+					});
+					LineJoinMode = Enum.LineJoinMode.Miter;
+					Thickness = 1;
+				});
+
+				--top outline
+				utility.create("UIStroke", {
+					Parent = utility.create("Frame", {
+						Parent = boxTypeBox;
+						Size = func_vars.uNew2(1, 0, 0, 1);
+						BorderSizePixel = 0;
+						ZIndex = 1;
+					});
+					LineJoinMode = Enum.LineJoinMode.Miter;
+					Thickness = 1;
+				});
+
+				--bottom outline
+				utility.create("UIStroke", {
+					Parent = utility.create("Frame", {
+						Parent = boxTypeBox;
+						Size = func_vars.uNew2(1, 0, 0, 1);
+						Position = func_vars.uNew2(0, 0, 1, -1);
+						BorderSizePixel = 0;
+						ZIndex = 1;
+					});
+					LineJoinMode = Enum.LineJoinMode.Miter;
+					Thickness = 1;
+				});
+
+			end;
+			
+			--outlines for corner type
+			do
+
+				local boxTypeCorner = utility.create("Frame", {
+					Parent = box;
+					BackgroundTransparency = 1;
+					Size = func_vars.uNew2(1, 0, 1, 0);
+					Name = "corner";
+				});
+				
+				--top left corner
+				do
+					
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+						Name = "resize";
+					});
+					
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0.25, 0, 0, 1);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+					});
+					
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0, 1, 1, 0);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+							Name = "resize";
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+					
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0.25, 0, 0, 1);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+					
+				end;
+				
+				--top right corner
+				do
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						Position = func_vars.uNew2(1, -1, 0, 0);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+						Name = "resize";
+					});
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0.25, 0, 0, 1);
+						Position = func_vars.uNew2(0.75, 0, 0, 0);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0, 1, 1, 0);
+							Position = func_vars.uNew2(1, -1, 0, 0);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+							Name = "resize"
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0.25, 0, 0, 1);
+							Position = func_vars.uNew2(0.75, 0, 0, 0);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+				end;
+				
+				--lower left corner
+				do
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						Position = func_vars.uNew2(0, 0, 1, -1);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+						Name = "reposize";
+					});
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0.25, 0, 0, 1);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0, 1, 1, 0);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+							Name = "reposize";
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0.25, 0, 0, 1);
+							Position = func_vars.uNew2(0, 0, 1, -1);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+				end;
+
+				--lower right corner
+				do
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0, 1, 1, 0);
+						Position = func_vars.uNew2(1, -1, 0, 0);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+						Name = "reposize";
+					});
+
+					utility.create("Frame", {
+						Parent = boxTypeCorner;
+						Size = func_vars.uNew2(0.25, 0, 0, 1);
+						Position = func_vars.uNew2(0.75, 0, 1, -1);
+						BorderSizePixel = 0;
+						ZIndex = 2;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0, 1, 1, 0);
+							Position = func_vars.uNew2(1, -1, 0, 0);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+							Name = "reposize"
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+					utility.create("UIStroke", {
+						Parent = utility.create("Frame", {
+							Parent = boxTypeCorner;
+							Size = func_vars.uNew2(0.25, 0, 0, 1);
+							Position = func_vars.uNew2(0.75, 0, 1, -1);
+							BorderSizePixel = 0;
+							ZIndex = 1;
+						});
+						LineJoinMode = Enum.LineJoinMode.Miter;
+						Thickness = 1;
+					});
+
+				end;
+
+			end;
+			
+		end;
+		
+		local name = utility.create("TextLabel", {
+			Parent = frame;
+			Text = player.Name;
+			BackgroundTransparency = 1;
+			TextXAlignment = Enum.TextXAlignment.Center;
+		});
+		
+		local distance = utility.create("TextLabel", {
+			Parent = frame;
+			BackgroundTransparency = 1;
+			TextXAlignment = Enum.TextXAlignment.Center;
+		});
+		
+		local weapon = utility.create("TextLabel", {
+			Parent = frame;
+			BackgroundTransparency = 1;
+			TextXAlignment = Enum.TextXAlignment.Center;
+		});
+		
+		
+		local skeleton = utility.create("Frame", {
+			Parent = frame;
+			Size = func_vars.uNew2(1, 0, 1, 0);
+			BackgroundTransparency = 1;
+		});
+		
+		-- // todo for maverick: if aftermath change parts in future, change this below
+		do
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "head";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "torso1";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "torso2";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "larm1";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "larm2";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "larm3";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rarm1";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rarm2";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rarm3";
+				BorderSizePixel = 0;
+			});
+			
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "lleg1";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "lleg2";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "lleg3";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rleg1";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rleg2";
+				BorderSizePixel = 0;
+			});
+
+			utility.create("Frame", {
+				Parent = skeleton;
+				Name = "rleg3";
+				BorderSizePixel = 0;
+			});
+			
+		end;
+		
+		
+
+		esp.cache[player] = {
+			frame = frame;
+			box = box;
+			name = name;
+			distance = distance;
+			weapon = weapon;
+			
+			skeleton = skeleton;
+			
+		}
+		
+	end;
+	
+	function esp.removePlayer(player)
+		
+		local cache = esp.cache[player];
+		cache.frame:Destroy();
+		func_vars.clear(cache);
+		esp.cache[player] = nil;
+		
+	end;
+	
+end;
+
+--||--------------------------||--
+--||                          ||--
+--||                          ||--
+--||                          ||--
+--||                          ||--
+--||--------------------------||--
+
+--// Game Visuals \\--
+local game_assets = workspace:FindFirstChild('game_assets')
+local NPCs = game_assets:FindFirstChild('NPCs')
+local ember_shared_library = vars.rstorage:FindFirstChild('EmberSharedLibrary')
+local items_folder = ember_shared_library.GameShared.Item.Items
+local ammos = items_folder:FindFirstChild('Ammo')
+local survival_folder = items_folder:FindFirstChild('Survival')
+local equipment = items_folder:FindFirstChild('Equipment')
+local weapons = equipment:FindFirstChild('Weapon')
+local primary_weapons = weapons:FindFirstChild('Primary')
+local sidearm_weapons = weapons:FindFirstChild('Sidearm')
+local melee_weapons   = weapons:FindFirstChild('Melee')
+local medical_folder = survival_folder:FindFirstChild('Medical')
+
+
+-- // Tables \\ --
+
+local esp_sexy_cache = {}
+
+local queues = {
+	['active'] = {},
+	['inactive'] = {},
+	['waiting'] = {}
+}
+for i, _ in types do
+	queues.inactive[i] = {}
+end
+
+--// Functions \\--
+function find_value(tbl, value)
+	for i, v in next, tbl do
+		if table.find(v, value) then
+			return i
+		end
+	end
+	return nil
+end
+
+function gsub_title(text)
+	if text then
+		local a = string.gsub(text, 'Take ', '')
+		local b = string.gsub(a, ' %(x1%)$', '')
+		return b
+	end
+	return 'something failed'
+end
+function gsub_title_2(text)
+	if text then
+		local a = string.gsub(text, 'Search ', '')
+		return a
+	end
+	return 'something failed'
+end
+
+function get_binding_from_actions(actions)
+    if #actions <= 0 thenav
+        return print('not valid')
+    end
+
+    if not actions[1] then
+        return print('not valid 1')
+    end
+    table.foreach(actions[1], print)
+    if type(actions[1]) ~= 'table' then
+        return print('not valid 2')
+    end
+
+    return actions[1]['Name']
+end
+
+local metatable = {}
+metatable.__index = metatable
+
+function metatable:set_text(new_text)
+	if self and self.Text then
+		self.current_text = new_text
+		self.Text.Text = new_text
+	end
+end
+
+function metatable:die()
+	if self then
+		if self.connections then
+			for _, connection in self.connections do
+				connection:Disconnect()
+			end
+		end
+		if self.Text then
+			self.Text:Destroy()
+            self.Text = nil
+		end
+		if self.Billboard then
+			self.Billboard:Destroy()
+            self.Billboard = nil
+		end
+		table.clear(self)
+		self = nil
+	end
+end
+
+function metatable:add_connection(event)
+	if self then
+		table.insert(self.connections, event)
+	end
+end
+
+function add_instance(object, data)
+	local billboard = Instance.new('BillboardGui')
+	billboard.AlwaysOnTop = true
+	billboard.Size = UDim2.fromOffset(300, 100)
+	billboard.Adornee = object
+
+	billboard.Parent = vars.gethui
+
+	local text = Instance.new('TextLabel')
+
+	text.Size                   = UDim2.fromScale(1, 1)
+
+	-- sigma
+	text.TextTruncate           = Enum.TextTruncate.None
+	text.TextWrapped            = false
+
+	text.BackgroundTransparency = 1
+
+	text.TextTransparency = 0
+	text.TextSize               = tserv.game_visuals.configuration.font_size
+	text.TextColor3             = Color3.new(1, 1, 1)
+	text.TextStrokeColor3       = Color3.new(0, 0, 0)
+	text.TextStrokeTransparency = 0.8
+	--Font.fromId(12187371840)
+	text.FontFace               = fonts[tserv.game_visuals.configuration.font]
+	text.Parent                 = billboard
+
+	local draw = setmetatable({
+		Text = text,
+		Billboard = billboard,
+		enabled = true,
+		connections = {},
+		current_text = ""
+	}, metatable)
+
+	for index, value in data do
+		if index == 'Text' then
+			draw:set_text(value)
+			continue
+		end
+		text[index] = value
+	end
+
+	draw:add_connection(object.Destroying:Connect(LPH_NO_VIRTUALIZE(function() -- silly syntax
+		draw:die()
+	end)))
+
+	return draw
+end
+
+function remove_from_queue(interaction, removed_from, sort_into)
+    print(debug.traceback(), table.find(queues, removed_from)) --
+    local index = table.find(removed_from, interaction)
+	if sort_into then
+		table.insert(sort_into, interaction)
+	end
+    return table.remove(removed_from, index)
+end
+
+function sigma(interaction, find)
+	local count = 0
+	for _, v in find do
+		if v == interaction then
+			count += 1
+		end
+	end
+	return count
+end
+
+
+function sort_interaction(interaction)
+	if type(interaction) ~= 'table' then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+	if rawget(interaction, 'esp') then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+	if sigma(interaction, queues.waiting) > 2 then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+	-- if sigma_esp(interaction) then
+	-- 	return remove_from_queue(interaction, queues.waiting)
+	-- end
+	local actions = rawget(interaction, 'Actions')
+    if not actions then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+
+    local binding = get_binding_from_actions(actions)
+    if not binding then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+	
+    local model = rawget(interaction, 'Model')
+    if not model then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+
+    local title = rawget(interaction, 'Title')
+
+    if not title then
+		return remove_from_queue(interaction, queues.waiting)
+	end
+
+	local subject = rawget(interaction, 'Subject')
+    if not subject then
+		return remove_from_queue(interaction, queues.waiting);
+	end
+    
+    local server_subject = rawget(subject, 'ServerTarget')
+    if not server_subject then
+        return remove_from_queue(interaction, queues.waiting)
+    end
+
+	if binding == 'PickupItem' then
+		local class_name = server_subject:GetAttribute('CId')
+		local item_type = get_item_type(class_name)
+		rawset(interaction, 'esp_type', types[item_type])
+	end
+	if binding == 'SearchContainer' then
+		local container_data = server_subject:GetAttribute('ContainerData')
+		
+		if not container_data then
+			return remove_from_queue(interaction, queues.waiting)
+		end
+
+		if table.find(grave_types, container_data) then
+			rawset(interaction, 'esp_type', types.lootbags)
+		end
+        local baller = find_value(containers_data, container_data)
+        if baller then
+            rawset(interaction, 'esp_type', types.containers)
+        end
+	end
+	if rawget(interaction, 'esp_type') then
+		return remove_from_queue(interaction, queues.waiting, queues.active)
+	end
+	remove_from_queue(interaction, queues.waiting)
+end
+
+function queue_interaction(interaction)
+    if type(interaction) ~= 'table' then return remove_from_queue(interaction, queues.active); end
+	local esp_type = rawget(interaction, 'esp_type') and rawget(interaction, 'esp_type').name
+	if not esp_type then
+		return remove_from_queue(interaction, queues.active)
+	end
+	if rawget(interaction, 'esp') then
+		return remove_from_queue(interaction, queues.active)
+	end
+	-- if sigma_esp(interaction) then
+	-- 	return remove_from_queue(interaction, queues.active)
+	-- end
+    local actions = rawget(interaction, 'Actions')
+    if not actions then return remove_from_queue(interaction, queues.active) end
+
+    local binding = get_binding_from_actions(actions)
+    if not binding then return remove_from_queue(interaction, queues.active) end
+	
+    local model = rawget(interaction, 'Model')
+    if not model then return remove_from_queue(interaction, queues.active) end 
+
+	local subject = rawget(interaction, 'Subject')
+    if not subject then
+        return remove_from_queue(interaction, queues.waiting);
+    end
+
+    local server_subject = rawget(subject, 'ServerTarget')
+    if not server_subject then
+        return remove_from_queue(interaction, queues.waiting)
+    end
+
+    local title = rawget(interaction, 'Title')
+
+    if not title then
+        return remove_from_queue(interaction, queues.waiting)
+    end
+
+	local current_settings = tserv.game_visuals[esp_type]
+	if not current_settings then
+		return remove_from_queue(interaction, queues.active)
+	end
+
+	if not current_settings.esp then
+		return remove_from_queue(interaction, queues.active, queues.inactive[esp_type])
+	end
+
+	if esp_sexy_cache[model] then
+		return remove_from_queue(interaction, queues.active)
+	end
+
+    if binding == 'SearchContainer' then
+		local drawing = add_instance(model, {
+			TextColor3 = current_settings.esp_color,
+			Text = gsub_title_2(title)
+		})
+
+		server_subject:GetAttributeChangedSignal("Searched"):Connect(LPH_JIT_MAX(function()
+            if server_subject:GetAttribute('Searched') then
+                local new_title = rawget(interaction, 'Title')
+
+                repeat task.wait()
+                    new_title = rawget(interaction, 'Title')
+                until new_title ~= title or (not drawing.Text)
+                if drawing.Text and drawing.set_text then
+                    drawing:set_text(gsub_title_2(new_title))
+                end
+            end
+        end))
+
+        table.insert(esp_sexy_cache, {
+            type = esp_type,
+            drawing = drawing,
+            interaction = interaction
+        })
+    end
+    if binding == 'PickupItem' then
+        local drawing = add_instance(model, {
+            TextColor3 = current_settings.esp_color,
+            Text = gsub_title(title)
+        })
+        table.insert(esp_sexy_cache, {
+            type = esp_type,
+            drawing = drawing,
+            interaction = interaction
+        })
+
+    end
+	rawset(interaction, 'esp', true)
+    remove_from_queue(interaction, queues.active)
+end
+
+--setrawmetatable(interaction_service.Interactions, {
+--    __newindex = function(self, index, val)
+--        if val then
+--			table.insert(queues.waiting, val)
+--		end
+--        return rawset(self, index, val)
+--    end   
+--})
+
+local function car_esp(child)
+	local states = child:WaitForChild('States', 5)
+	if child.Name == 'WorldModel' and child:FindFirstChild('DriveSeat') and states and (not esp_sexy_cache[child]) then
+		local drawing = add_instance(child, {
+			Text = string.format("Car\n%s HP", math.ceil(states:GetAttribute("Health") or 69420)),
+			Visible = tserv.game_visuals.cars.esp,
+			TextColor3 = tserv.game_visuals.cars.esp_color,
+		})
+		drawing:add_connection(states:GetAttributeChangedSignal("Health"):Connect(function()
+			if drawing and drawing.Text and drawing.set_text and states and child then
+				drawing:set_text(string.format("Car\n%s HP", math.ceil(states:GetAttribute("Health") or 69420)))
+			end
+		end))
+		
+		table.insert(esp_sexy_cache, {
+			type = types.cars.name,	
+			drawing = drawing,
+			model = child,
+			special = true
+		})
+	end
+end
+
+
+local function soldier_esp(child)
+	if child.Name == 'Chinese Soldier' then
+		local drawing = add_instance(child, {
+			Text = 'Chinese Soldier',
+			Visible = tserv.game_visuals.chinese_soldier.esp,
+			TextColor3 = tserv.game_visuals.chinese_soldier.esp_color,
+		})
+
+        table.insert(esp_sexy_cache, {
+			type = types.chinese_soldier.name,	
+			drawing = drawing,
+			model = child,
+			special = true
+		})
+	end	
+end
+
+
+--// Esp Loop \\--
+vars.rs:BindToRenderStep("ESP", 201, LPH_JIT(function(deltat)
+    delta = deltat
+	tserv.visuals.box.gradientSpinAmount += delta * 80
+	local cameraCFrame = Camera.CFrame;
+	local cameraPosition = cameraCFrame.Position;
+	local cameraAngles = cameraCFrame - cameraPosition;
+	
+	local targets = vars.plrs:GetPlayers();
+    local _, _, target = get_target(tserv.combat.combat.fov, "Head")
+	
+	utility.raycastParams.FilterDescendantsInstances = {Camera, plr.Character};
+	
+	for _, player in next, targets do
+		if player == plr then continue end
+		if not esp.cache[player] then
+			esp.addPlayer(player);
+		end;
+		
+		if tserv.visuals.general.teamcheck and not is_valid_target(player) then
+			esp.hidePlayer(player);
+			continue;
+		end;
+		if not workspace:FindFirstChild(player.Name) then
+            esp.hidePlayer(player)
+            continue
+        end
+        if not workspace[player.Name]:FindFirstChild("HumanoidRootPart") then
+            esp.hidePlayer(player)
+            continue
+        end
+        local character = get_safe_fake_character(player)
+        if not character then
+            esp.hidePlayer(player)
+            continue
+        end
+        local rootPart = character and func_vars.findFirstChild(character, "HumanoidRootPart")
+        if not rootPart then
+            esp.hidePlayer(player)
+            continue
+        end
+		
+		local distance = (cameraPosition - rootPart.Position).Magnitude;
+		
+		if distance > tserv.visuals.general.renderRange then
+			esp.hidePlayer(player);
+			continue;
+		end;
+		if player:GetAttribute("Dead") then
+            esp.hidePlayer(player);
+            continue
+        end
+		
+		local loc = rootPart.Position - func_vars.nVec3(0, .35, 0);
+
+		local position, onScreen = utility.worldToViewportPoint(Camera, loc);
+		
+		if onScreen then
+			
+			local boxSize;
+			
+			do
+				
+				local size, pos = tserv.visuals.general.boxSize, loc;
+				
+				local addX = cameraAngles * func_vars.nVec3(func_vars.clamp(func_vars.abs(size.X * 0.5) + 0.5, 0, tserv.visuals.general.maxBoxSize.X), 0, 0);
+				local addY = cameraAngles * func_vars.nVec3(0, func_vars.clamp(func_vars.abs(size.Y * 0.5) + 0.5, 0, tserv.visuals.general.maxBoxSize.Y), 0);
+
+				local left = func_vars.worldToViewportPoint(Camera, pos + addX);
+				local right = func_vars.worldToViewportPoint(Camera, pos - addX);
+
+				local top = func_vars.worldToViewportPoint(Camera, pos + addY);
+				local bottom = func_vars.worldToViewportPoint(Camera, pos - addY);
+
+				boxSize = func_vars.nVec2(func_vars.max(func_vars.abs(left.X - right.X), 5), func_vars.max(func_vars.abs(top.Y - bottom.Y), 7));
+				
+			end;
+			
+			local points;
+			
+			if tserv.visuals.skeleton.enabled then
+				for _, body_part in tserv.visuals.general.points do
+					if type(body_part) == 'table' then
+						for _, point in body_part do
+							if not character:FindFirstChild(point) then
+								return
+							end
+						end
+					end
+					if type(body_part) == 'string' then
+						if not character:FindFirstChild(body_part) then
+							return
+						end
+					end
+				end
+				points = {
+					torso = {utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.torso[1]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.torso[2]].Position))};
+					larm = {utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.larm[1]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.larm[2]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.larm[3]].Position))};
+					rarm = {utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rarm[1]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rarm[2]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rarm[3]].Position))};
+					lleg = {utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.lleg[1]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.lleg[2]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.lleg[3]].Position))};
+					rleg = {utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rleg[1]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rleg[2]].Position)), utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.rleg[3]].Position))};
+					head = utility.vector3ToVector2(utility.worldToViewportPoint(Camera, character[tserv.visuals.general.points.head].Position));
+				};
+				
+			end;
+			
+			local palette = tserv.visuals.target.enabled and (target == player and "target");
+			
+			if not palette and tserv.visuals.visible.enabled and utility.isVisible(player) then
+				palette = "visible";
+			end;
+			
+			esp.showPlayer(player, func_vars.nVec2(func_vars.floor(position.X), func_vars.floor(position.Y)), boxSize, distance, palette, points);
+			
+		else
+			esp.hidePlayer(player);
+			continue;
+		end;
+		
+	end;
+	
+end));
+
+vars.plrs.PlayerRemoving:Connect(function(player)
+	
+	if esp.cache[player] then
+		esp.removePlayer(player);
+	end;
+	
+end);
+
+--// Initialize Snapline \\--
+local Snapline, Snapline2 
+
+do --// Snaplines
+    Snapline = Snapline or Drawing.new("Line")
+    Snapline.Visible = false
+    Snapline.Thickness = 1
+    Snapline.ZIndex = 2
+
+    Snapline2 = Snapline2 or Drawing.new("Line")
+    Snapline2.Visible = false
+    Snapline2.Thickness = 2
+    Snapline2.ZIndex = 1
+end;
+
+local is_zooming, current_fov_value = false, nil
+local sg = create_instance("ScreenGui", { Parent = vars.gethui })
+local playerinv = create_instance("Frame", {
+    Name = "Playerinv",
+    AutomaticSize = Enum.AutomaticSize.X,
+    BackgroundColor3 = Color3.fromRGB(12, 12, 12),
+    BorderColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+    Position = UDim2.new(1, -4, 0, -4),
+    AnchorPoint = Vector2.new(1, 0),
+    Size = UDim2.new(0, 250, 0, 185),
+    Visible = false,
+    Parent = sg
+})
+create_instance("UIListLayout", {
+    Name = "UIListLayout",
+    Padding = UDim.new(0, 18),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    Parent = playerinv
+})
+local player1 = create_instance("TextLabel", {
+    Name = "Player",
+    FontFace = Font.new("rbxasset://fonts/families/Inconsolata.json"),
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextSize = 18,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    AutomaticSize = Enum.AutomaticSize.X,
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+    BackgroundTransparency = 1,
+    BorderColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+    Size = UDim2.new(0, 0, 0, 20),
+    Parent = playerinv
+})
+
+create_instance("UIPadding", {
+    Name = "HeaderPadding",
+    PaddingTop = UDim.new(0, 10),
+    Parent = player1
+})
+function create_slot_label(_, slotindex)
+    local slot = create_instance("TextLabel", {
+        Name = "Slot" .. slotindex,
+        FontFace = Font.new("rbxasset://fonts/families/Inconsolata.json"),
+        RichText = true,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundTransparency = 1,
+        BorderColor3 = Color3.fromRGB(0, 0, 0),
+        BorderSizePixel = 0,
+        LayoutOrder = slotindex,
+        Size = UDim2.new(0, 0, 0, 12),
+        Parent = playerinv
+    })
+
+    create_instance("UIPadding", {
+        Name = "UIPadding",
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10),
+        Parent = slot
+    })
+    return slot
+end
+for i = 1, 5 do
+    tables.slots[i] = create_slot_label("Slot" .. i, i)
+end
+function gsub_itemname(attribute)
+    if attribute then
+        local decoded_json = vars.hs:JSONDecode(attribute)
+        local item_name = ember_require:GetModuleByName(decoded_json.ClassName).DisplayName
+        return tostring(item_name)
+    end
+    return "None"
+end
+local function update_invviewer(target)
+    if target and tserv.visuals.player_infoboard  then
+        playerinv.Visible = true
+        local target_player = vars.plrs:FindFirstChild(target.Name)
+        if target_player then
+            local inventory = target_player:FindFirstChild("GunInventory")
+            if inventory then
+                player1.Text = " " .. target.Name .. "'s Inventory "
+
+                for i, slot in ipairs(tables.slots) do
+                    if i <= 4 then
+                        local slotItem = inventory:FindFirstChild("Slot" .. i)
+                        if slotItem then
+                            local mag, reserve, muzzle, reticle = slotItem:FindFirstChild("BulletsInMagazine"), slotItem:FindFirstChild("BulletsInReserve"), slotItem:FindFirstChild("AttachmentMuzzle"), slotItem:FindFirstChild("AttachmentReticle")
+
+                            local ammo, attachments = "[--/--]", "[--/--]"
+
+                            if mag and reserve then
+                                ammo = string.format("%s/%s", tostring(mag.Value or "--"), tostring(reserve.Value or "--"))
+                            end
+
+                            if muzzle and reticle then
+                                attachments = string.format("%s/%s", tostring(muzzle.Value or "--"), tostring(reticle.Value or "--"))
+                            end
+
+                            slot.Text = string.format(
+                                "%d -> <font color='rgb(144,144,144)'>%s</font> [<font color='rgb(115, 36, 223)'>%s</font>] [<font color='rgb(115, 36, 223)'>%s</font>]",
+                                i, tostring(slotItem.Value), ammo, attachments
+                            )
+                        else
+                            slot.Text = string.format(
+                                "%d -> <font color='rgb(144,144,144)'>Empty</font> [<font color='rgb(115, 36, 223)'>--/--</font>] [<font color='rgb(115, 36, 223)'>--/--</font>]",
+                                i
+                            )
+                        end
+                    elseif i == 5 then
+                        local backpack  =   gsub_itemname(target:GetAttribute("EquipmentBackpack"))
+                        local mask      =   gsub_itemname(target:GetAttribute("EquipmentMask"))
+                        local pants     =   gsub_itemname(target:GetAttribute("EquipmentPants"))
+                        local shirt     =   gsub_itemname(target:GetAttribute("EquipmentShirt"))
+
+                        slot.Text = string.format(
+                            "%s, %s, %s, %s",
+                            backpack, mask, pants, shirt
+                        )
+                    end
+                end
+            end
+        end
+    else
+        playerinv.Visible = false
+    end
+end
+
+--// Main Loop \\--
+vars.rs.RenderStepped:Connect(function()
+    local head, pred, target = get_target(tserv.combat.combat.fov, tserv.combat.combat.target_part)
+
+    --// Aimbot \\--
+    if tserv.combat.combat.aimbot and tserv.combat.combat.target_enabled then
+
+        if head then
+            if tserv.combat.combat.aimbot_mode == "Camera" then
+   
+            elseif tserv.combat.combat.aimbot_mode == "Mouse" then
+                local ap = pred
+                local aimpoint = Camera:WorldToScreenPoint(ap)
+                local inc = Vector2.new(aimpoint.X - Mouse.X,aimpoint.Y - Mouse.Y)
+                mousemoverel(inc.X, inc.Y)
+            end
+        end
+    end
+
+    --// Circle \\--
+    local mouse_pos = mouse_location()
+    circle.Visible = tserv.combat.combat.draw_fov
+    circle.Position = mouse_pos
+    --aimbot_circle.Position = UDim2.fromOffset(mouse_pos.X, mouse_pos.Y)
+    ----silent_circle.Position = UDim2.fromOffset(mouse_pos.X, mouse_pos.Y)
+    --if tserv.combat.combat.fov_mode == "Standard" then
+--
+    --    uigradient.Color = ColorSequence.new(tserv.combat.combat.fov_color)
+    --end
+    --if tserv.combat.combat.fov_mode == "Rainbow" or tserv.combat.combat.fov_mode == "Animated Rainbow" then
+    --    uigradient.Color = ColorSequence.new(tables.sequences)
+    --end
+    --if tserv.combat.combat.fov_mode == "Animated Standard" then
+    --    uigradient.Color = ColorSequence.new({
+    --        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+    --        ColorSequenceKeypoint.new(1, tserv.combat.combat.fov_color)
+    --    })
+    --end
+--
+    --if tserv.combat.combat.fov_mode == "Animated Standard" then
+    --    uigradient.Rotation += 5
+    --    if uigradient.Rotation >= 360 then
+    --        uigradient.Rotation = 0
+    --    end
+    --end
+    --if tserv.combat.combat.fov_mode == "Animated Rainbow" then
+    --    uigradient.Rotation += 3
+    --    if uigradient.Rotation >= 360 then
+    --        uigradient.Rotation = 0
+    --    end
+    --end
+
+    --if tserv.combat.combat.fov_mode2 == "Standard" then
+--
+    --    uigradient2.Color = ColorSequence.new(tserv.combat.combat.fov_color2)
+    --end
+    --if tserv.combat.combat.fov_mode2 == "Rainbow" or tserv.combat.combat.fov_mode2 == "Animated Rainbow" then
+    --    uigradient2.Color = ColorSequence.new(tables.sequences)
+    --end
+    --if tserv.combat.combat.fov_mode2 == "Animated Standard" then
+    --    uigradient2.Color = ColorSequence.new({
+    --        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+    --        ColorSequenceKeypoint.new(1, tserv.combat.combat.fov_color2)
+    --    })
+    --end
+--
+    --if tserv.combat.combat.fov_mode2 == "Animated Standard" then
+    --    uigradient2.Rotation += 5
+    --    if uigradient2.Rotation >= 360 then
+    --        uigradient2.Rotation = 0
+    --    end
+    --end
+    --if tserv.combat.combat.fov_mode2 == "Animated Rainbow" then
+    --    uigradient2.Rotation += 3
+    --    if uigradient2.Rotation >= 360 then
+    --        uigradient2.Rotation = 0
+    --    end
+    --end
+
+    --// Snap Line \\--
+    if tserv.combat.combat.line_origin == "Center" then
+		Snapline.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+	elseif tserv.combat.combat.line_origin == "Top" then
+		Snapline.From = Vector2.new(Camera.ViewportSize.X / 2, 0)
+	elseif tserv.combat.combat.line_origin == "Bottom" then
+		Snapline.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+	elseif tserv.combat.combat.line_origin == "Mouse" then
+		Snapline.From = mouse_location()
+	end
+	
+	Snapline2.From = Snapline.From
+	
+	if head then
+		local pos = pos_to_vec(head.Position)
+		local vec2 = Vector2.new(pos.X, pos.Y)
+	
+		Snapline.To = vec2
+		Snapline2.To = vec2
+	
+		Snapline.Color = tserv.combat.combat.line_color
+		Snapline.Visible = tserv.combat.combat.target_snapline
+		Snapline.ZIndex = 2
+	
+		Snapline2.Color = func_vars.c3(0, 0, 0)
+		Snapline2.Visible = tserv.combat.combat.target_snapline
+		Snapline2.ZIndex = 1
+	else
+		Snapline.Visible = false
+		Snapline2.Visible = false
+	end
+    
+    
+    update_invviewer(target);
+    
+    --// Fly \\--
+    if tserv.player.player_modifiers.fly_hack and #tables.parts > 0 and tserv.player.player_modifiers.c1 then
+        local camLook = Camera.CFrame.LookVector
+        local dir = Vector3.zero
+
+        local keymap = {
+            [func_vars.keycode.W] = camLook,
+            [func_vars.keycode.S] = -camLook,
+            [func_vars.keycode.D] = func_vars.nVec3(-camLook.Z, 0, camLook.X),
+            [func_vars.keycode.A] = func_vars.nVec3(camLook.Z, 0, -camLook.X),
+            [func_vars.keycode.Space] = func_vars.nVec3(0, 1, 0),
+            [func_vars.keycode.LeftControl] = func_vars.nVec3(0, -1, 0),
+        }
+
+        for key, vec in pairs(keymap) do
+            if is_key_down(vars.uis, key) then
+                dir += vec
+            end
+        end
+
+        local finalVelocity = (dir.Magnitude > 0)
+            and dir.Unit * tserv.player.player_modifiers.fly_hack_velocity
+            or Vector3.zero
+
+        for _, obj in ipairs(tables.parts) do
+            obj.AssemblyLinearVelocity = finalVelocity
+        end
+    end
+
+    --// CarFly \\--
+    --if tserv.player.player_modifiers.car_fly and tserv.player.player_modifiers.c2 then
+    --    local look_vector = Camera.CFrame.LookVector
+    --    for _, obj in pairs(workspace:GetChildren()) do
+    --        if obj.Name == "WorldModel" then
+    --            local collision_helper = obj:FindFirstChild("CollisionHelper")
+    --            if collision_helper then
+    --                collision_helper.AssemblyLinearVelocity = look_vector * tserv.player.player_modifiers.car_fly_velocity
+    --            end
+    --        end
+    --    end
+    --end
+
+    --// SpeedHack \\--
+    if tserv.player.player_modifiers.speed_hack and #tables.parts > 0 and humanoid then
+        local moveDir = humanoid.MoveDirection
+        if moveDir.Magnitude > 0 then
+            local speed = moveDir.Unit * tserv.player.player_modifiers.speed_hack_velocity
+            for _, obj in ipairs(tables.parts) do
+                obj.AssemblyLinearVelocity = Vector3.new(speed.X, obj.AssemblyLinearVelocity.Y, speed.Z)
+            end
+        end
+    end
+
+
+
+local cmodel, hrp
+
+function wait_for_character_parts()
+    cmodel = workspace:WaitForChild(plr.Name, 5)
+    if not cmodel then return end
+
+    hrp = cmodel:WaitForChild("HumanoidRootPart", 5)
+    humanoid = GetHumanoid()
+
+    if hrp and humanoid then
+        get_part()
+    end
+end
+
+plr.CharacterAdded:Connect(LPH_JIT(function()
+    cmodel, hrp, humanoid = nil, nil, nil
+    task.spawn(wait_for_character_parts)
+end))
+
+update_character()
+
+Camera.ChildAdded:Connect(LPH_JIT(function(...)
+    update_weapon(...)
+    update_character()
+end))
+
+--// Hit Tracers \\--
+function skibidi(draw, property, pos)
+    local vec, visible = Camera:worldToViewportPoint(pos.Position)
+
+    if visible then
+        draw[property] = Vector2.new(vec.X, vec.Y)
+    end
+    return visible
+end
+
+
+function skibidi2(draw, property, pos)
+    local vec, visible = Camera:WorldToViewportPoint(pos.Position)
+
+    if visible then
+        draw[property] = Vector2.new(vec.X, vec.Y) - Vector2.new(draw.Size.X / 2, draw.Size.Y / 2)
+    end
+    return visible
+end
+
+function draw_line(from, to)
+    local line = Drawing.new('Line')
+    line.Visible = true
+    line.Thickness = 1.5
+    line.Color = Color3.fromRGB(255, 255, 255)
+    skibidi(line, "To", to)
+    skibidi(line, "From", from)
+    local connection; connection = vars.rs.RenderStepped:Connect(function()
+        local to_vis = skibidi(line, "To", to)
+        local from_vis = skibidi(line, "From", from)
+        if not to_vis or not from_vis then
+            line.Visible = false
+        end
+    end)
+    return function()
+        line:Destroy()
+        line = nil
+        connection:Disconnect()
+    end
+end
+
+--// Hit Marker \\-- 
+function draw_marker(to)
+    local image = Drawing.new('Image')
+
+    image.Size = Vector2.new(20, 20)
+    image.Visible = true
+    image.Data = readfile('Omen/Png/hit.png')
+    skibidi2(image, "Position", to)
+    local connection
+    connection = vars.rs.RenderStepped:Connect(function()
+        local visible = skibidi2(image, "Position", to)
+        image.Visible = visible
+    end)
+    return function()
+        image:Destroy()
+        image = nil
+        connection:Disconnect()
+    end
+end
+
+
+local opt2, opt3 = false, false
+--// Task Wait Loop \\--
+while task.wait() do -- Second Main Loop
+    
+    --// Game Visuals Main Loop \\--
+    --if #esp_sexy_cache > 0 then
+    --	LPH_NO_VIRTUALIZE(function()
+    --		for _, data in next, esp_sexy_cache do
+    --			if type(data) ~= 'table' then
+    --				print(data..'is in esp cache somehow')
+    --				remove_from_queue(data, esp_sexy_cache)
+    --				continue
+    --			end
+--
+    --			local balls_type = rawget(data, 'type')
+    --			local drawing = rawget(data, 'drawing')
+    --            local textlabel = drawing and drawing.Text
+    --			local interaction = rawget(data, 'interaction')
+    --			local special = rawget(data, 'special')
+    --			local model = interaction and rawget(interaction, 'Model') or rawget(data, 'model')
+    --        
+    --			local function cleanup(REASON, remove)
+    --				if not LPH_OBFUSCATED then 
+    --					print(`esp death: {REASON} | {balls_type}`)
+    --				end
+    --				if interaction then
+    --					rawset(interaction, 'esp', nil)
+    --					if not remove then
+    --						table.insert(queues.inactive[balls_type], interaction)
+    --					end
+    --				end
+    --				remove_from_queue(data, esp_sexy_cache)
+    --				if drawing and drawing.die then
+    --					drawing:die()
+    --				end
+    --				table.clear(data)
+    --			end
+    --        
+    --			if not balls_type then
+    --				cleanup('no type', true)
+    --				continue
+    --			end
+    --			if not interaction and not special then
+    --				cleanup('no interaction', true)
+    --				continue
+    --			end
+    --			if not drawing then
+    --				cleanup('no drawing', true)
+    --				continue
+    --			end
+    --			-- if not drawing.Text then
+    --			-- 	cleanup('no drawing text', true)
+    --			-- 	continue
+    --			-- end
+    --        
+    --			if not model then
+    --				cleanup('no model', true)
+    --				continue
+    --			end
+--
+--
+    --			if not textlabel then
+    --				cleanup('no text', true)
+    --				continue
+    --			end
+    --			local current_settings = tserv.game_visuals[balls_type]
+--
+    --			if current_settings.esp then
+    --				local character = get_character(plr)
+    --            
+    --				if current_settings.draw_distance then
+    --					local magnitude = get_magnitude(character, model)
+    --					textlabel.Text = string.format('%s\n%sm', drawing.current_text, math.floor(studs_to_meters(magnitude)))
+    --				else
+    --					textlabel.Text = drawing.current_text
+    --				end
+    --				textlabel.TextColor3 = current_settings.esp_color
+    --				if tserv.game_visuals.configuration.text_outline then
+    --					textlabel.TextStrokeTransparency = tserv.game_visuals.configuration.text_outline_transparency
+    --				else
+    --					textlabel.TextStrokeTransparency = 1
+    --				end 
+    --				textlabel.TextSize = tserv.game_visuals.configuration.font_size
+    --                textlabel.FontFace = fonts[tserv.game_visuals.configuration.font] or fonts['Monospace']
+    --			end
+    --			textlabel.Visible = current_settings.esp
+    --			if current_settings.esp == false then
+    --				if special then
+    --					continue
+    --				end
+    --				cleanup('turned off', false)
+    --			end
+    --		end
+    --	end)()
+    --end
+--
+    --if #queues.active > 0 then
+    --	for _, interaction in next, queues.active do
+    --		task.spawn(queue_interaction, interaction)
+    --	end
+    --end
+    --if #queues.waiting > 0 then
+    --	for _, interaction in next, queues.waiting do
+    --		task.spawn(sort_interaction, interaction)
+    --	end
+    --end
+    --for i, v in queues.inactive do
+    --	local goof_ball = tserv.game_visuals[i]
+--
+    --	if not goof_ball then
+    --		--print('game visuals had an issue! not detecting '..i)
+    --		continue
+    --	end
+--
+    --	if goof_ball.esp and #v > 0 then
+    --		for _, stuff in v do
+    --			local esp_type = rawget(stuff, 'esp_type')
+    --			if not esp_type then
+    --				remove_from_queue(stuff, queues.inactive[i])
+    --				continue
+    --			end
+    --        
+    --			if tserv.game_visuals[esp_type.name].esp then
+    --				remove_from_queue(stuff, queues.inactive[i], queues.active)
+    --			end
+    --		end
+    --	end 
+    --end
+	--print(string.format([[
+	--	[ QUEUE.ACTIVE ]
+	--	%s
+	--	[ QUEUE.WAITING ]
+	--	%s
+	--	[ QUEUE.INACTIVE ]
+	--	%s
+	--]], #queues.active, #queues.waiting, #queues.inactive))
+
+
+    --// FullBright \\--
+    if tserv.world.lighting.fullbright then
+        vars.lighting.ClockTime = 12
+    end
+
+    --// HitLogs \\--
+    if old_hooks.sigma then
+        if tserv.combat.misc.hit_logs then
+            Window:Notification({
+                Text = string.format('Hit %s', old_hooks.sigma),
+                NotifcationColor = Color3.new(1.000000, 0.450980, 0.000000)
+            });
+        end
+        if tserv.combat.misc.hit_tracers then
+            local bs = draw_line(Camera.CFrame * CFrame.new(0, 0, -5), old_hooks.sigma2:GetPivot())
+            task.delay(3, bs)
+        end
+        if tserv.combat.misc.hit_marker then
+            local bs1 = draw_marker(old_hooks.sigma2:GetPivot())
+            task.delay(3, bs1)
+        end
+
+        old_hooks.sigma2 = false 
+        old_hooks.sigma = false
+    end
+
+    --// Blur \\
+    if tserv.combat.camera.blur then
+        if Camera:FindFirstChild("Blur") then
+            Camera.Blur.Enabled = not tserv.combat.camera.blur;
+        end
+    end
+
+    --// Hitsounds \\--
+    if tserv.combat.misc.headshot_sound and not opt2 then
+        local headshot = default_hit_marker.Headshot
+        headshot.SoundId = tserv.combat.misc.hsound
+        headshot.Volume = tserv.combat.misc.hvolume
+        headshot.Pitch = tserv.combat.misc.hpitch
+        opt2 = true
+    else
+        opt2 = false
+    end
+    if tserv.combat.misc.hit_sound and not opt3 then
+        local hitmarker = default_hit_marker.Hitmarker
+        hitmarker.SoundId = tserv.combat.misc.tsound
+        hitmarker.Volume = tserv.combat.misc.tvolume
+        hitmarker.Pitch = tserv.combat.misc.tpitch
+        opt3 = true
+    else
+        opt3 = false
+    end
+
+    --// Crosshair \\--
+    if tserv.combat.camera.interactive_crosshair then
+        crosshair.Rotation += 1
+        if crosshair.Rotation == 360 then crosshair.Rotation = 0 end
+    else
+        crosshair.Rotation = 0
+    end
+
+    --// Instant Aim \\--
+    --if tserv.combat.gun_mods.instant_aim then
+    --    for _, v in plr.GunInventory:GetChildren() do
+    --        local metadata = v:FindFirstChild('Metadata')
+    --        if metadata then
+    --            metadata.Value = silly
+    --        end
+    --    end
+    --end
+    
+    --tserv.combat.combat.targetted = get_target(tserv.combat.combat.fov, tserv.combat.combat.target_part)
+    --if workspace[plr.Name]:FindFirstChild("WorldCharacter"):FindFirstChild("HumanoidRootPart") and tserv.combat.combat.targetted and tserv.player.exploits.anti_aim_2 then
+    --    humanoid = GetHumanoid();
+    --    humanoid.AutoRotate = false
+    --    local hrp = workspace[plr.Name]:FindFirstChild("WorldCharacter"):FindFirstChild("HumanoidRootPart")
+    --    local Offset = math.rad(0)
+    --    local Angled = CFrame.new(hrp.Position, tserv.combat.combat.target_part.Position) * CFrame.Angles(0, Offset, 0);
+    --    hrp.CFrame = Rotate(Angled)
+    --else 
+    --    humanoid.AutoRotate = true
+    --end
+    
+    --// FieldOfView \\--
+    current_fov_value = vars.rstorage.CustomCharacter.Configuration.Client.cl_default_fov.Value
+    if not current_fov_value then return end
+    if tserv.combat.camera.camera_fov then
+        camera_shit.Value = tserv.combat.camera.fov
+    end
+
+    if tserv.combat.camera.camera_ads_fov and not is_zooming then -- not is zooming might break NOOOOO
+        camera_shit.Value = lerp_zoom(tserv.combat.camera.ads_fov, current_fov_value, delta)
+        is_zooming = true
+    elseif is_zooming and camera_shit.Value == current_fov_value then
+        is_zooming = false
+    end
+end
